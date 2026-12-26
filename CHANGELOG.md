@@ -1,0 +1,28 @@
+# Changelog
+
+Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+
+## [Unreleased]
+
+### Added
+
+- A sidebar, and a one-line bar for narrow or non-fullscreen terminals, shared
+  by all Punt Labs tools.
+- `/panel` to show or hide the sidebar. Visibility and folded sections are saved.
+- `$.panel.put`, `$.panel.remove` and `panel.press` for tools.
+- Sections for MCP servers, Biff and Lux.
+- `$.panel.unavailable` for a tool that cannot reach its own service.
+- A Nix and direnv development shell with a pinned Claude Code.
+- Type-aware linting, strict type checks, measured coverage and a check of the
+  installed mods in a real session, all in `make check` and CI.
+
+### Fixed
+
+- Narrowing a wide terminal left the sidebar across the conversation instead of
+  showing the bar.
+- Two quick presses on a heading count as two, and a choice made while the saved
+  one loads is kept.
+- An untitled session on a branch such as `feat/sidebar` is headed by its
+  folder's name.
+- A failed save is reported once, and a failure to add `/panel` no longer keeps
+  the saved choices from loading.

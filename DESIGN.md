@@ -1,0 +1,77 @@
+# Design decisions
+
+OpenCode's sidebar is the reference. Where Claude Code allows it, punt-panel
+matches its wording, spacing and colors.
+
+## Who does what
+
+1. **punt-panel draws everything.** It owns order, layout, colors, limits and
+   the choice between sidebar and bar. Tools send data and answer presses.
+2. **Tools are never told which form is on screen.** Every section carries both
+   `rows` for the sidebar and a `summary` for the bar and folded heading.
+3. **The API is four calls:** `$.panel.put`, `$.panel.unavailable`,
+   `$.panel.remove` and `panel.press`. The panel words "unavailable" itself, so
+   every tool says it alike.
+4. **Each tool's section is a separate mod.** The Biff and Lux ones live in this
+   repo until their own plugins take them over.
+
+## Look
+
+1. **Colors are sampled from OpenCode's screen:** background `#141414`, text
+   `#ffffff`, muted `#808080`, warning `#f5a742`, good `#9ee77a`. Error,
+   `#e06c75`, comes from its theme source.
+2. **Text is 37 columns wide,** as in OpenCode, with one blank row between
+   sections and the folder and branch pinned at the bottom.
+3. **Section order is fixed:** Context, MCP, Biff, Lux, Vox, Quarry, then others.
+   Context shows only in the sidebar.
+4. **MCP servers with trouble come first,** under short names that stay distinct.
+5. **Limits:** 8 rows per section and then `N more`, 12 sections, 16-column
+   titles. Control characters are removed from everything a tool sends.
+
+## Behavior
+
+1. **The sidebar needs the fullscreen layout and more than 120 columns,**
+   OpenCode's rule. Otherwise the bar shows. A bar too narrow for every tool
+   drops the least urgent first.
+2. **Choices are durable.** Folding and show/hide apply at once and are saved. A
+   failed save is reported and retried, even across a reload. The sidebar waits
+   for the saved choice before it opens, so "off" is never briefly undone. Each
+   fold is saved on its own, so two sessions keep each other's.
+3. **Closing with `✕` means off.** `/panel` turns it back on. Where there is no
+   room for the sidebar, `/panel` switches the saved choice between on and off.
+4. **Retries never stop.** They start at half a second and slow to 30 seconds.
+5. **Controls change the tool's own setting.** `mesg on/off` is Biff's setting,
+   not a copy. It stands where OpenCode shows Wake, which Claude Code lacks.
+6. **Biff's `mesg` state is read from its session list.** The status file keeps
+   the old value after a change.
+7. **Lux counts every scene on the display.** Its list does not say which scenes
+   belong to this session.
+
+## Development
+
+1. **The Nix shell pins everything,** Claude Code included. It is offered as
+   `PUNT_PANEL_CLAUDE`, not on `PATH`, so your own `claude` is untouched. To
+   move to a new version, change `nix/claude-code.json`.
+2. **The engine's type files are not committed.** They are 1.3 MB and belong to
+   one version. `make types` has the pinned Claude Code write them.
+3. **Coverage gaps are counted in `coverage.json`.** The check fails when the
+   count changes either way, so a loss is seen and a gain is kept. See [TESTING.md](TESTING.md).
+
+## Differences from OpenCode
+
+- Claude Code draws a left border, a `✕`, and lighter top and bottom rows around
+  the sidebar. A mod cannot restyle them.
+- There is no `% cached` line, because Claude Code does not report it.
+- Cost is Claude Code's own estimate.
+- Claude Code places a sidebar nobody asked for only from 144 columns, or 110
+  once a person has opened it.
+
+## Claude Code behavior the code works around
+
+- **Skipped hooks.** A mod's hooks do not run on a call that mod set off itself.
+  Sections are therefore stored by the added call, not by a hook.
+- **Reported width.** A docked sidebar takes 42 columns from the width a band is
+  told. They are added back, or the sidebar would open and close for ever.
+- **Moved sidebar.** When the terminal gets narrow, Claude Code moves a docked
+  sidebar into the conversation and still calls it placed. Only the drawing is
+  told, so the drawing reports it and the bar takes over.

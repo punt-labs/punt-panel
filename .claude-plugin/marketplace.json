@@ -1,0 +1,24 @@
+{
+  "name": "punt-panel",
+  "owner": {
+    "name": "Punt Labs",
+    "email": "hello@punt-labs.com"
+  },
+  "plugins": [
+    {
+      "name": "punt-panel",
+      "source": "./plugin",
+      "description": "One sidebar for every Punt Labs tool"
+    },
+    {
+      "name": "punt-panel-biff",
+      "source": "./providers/biff",
+      "description": "Biff's section of the sidebar"
+    },
+    {
+      "name": "punt-panel-lux",
+      "source": "./providers/lux",
+      "description": "Lux's section of the sidebar"
+    }
+  ]
+}

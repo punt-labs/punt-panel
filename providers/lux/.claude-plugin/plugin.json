@@ -1,0 +1,8 @@
+{
+  "name": "punt-panel-lux",
+  "version": "0.1.0",
+  "description": "Shows the Lux display's state in punt-panel",
+  "author": { "name": "Punt Labs", "email": "hello@punt-labs.com" },
+  "license": "MIT",
+  "dependencies": ["punt-panel"]
+}

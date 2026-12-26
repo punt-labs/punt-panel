@@ -1,0 +1,48 @@
+# Testing
+
+`make check` runs everything below, on your machine and in CI. The tools and the
+Claude Code version come from the Nix shell, so both get the same results.
+
+| Command | What it proves | Where |
+| --- | --- | --- |
+| `make test` | Each mod works in the real engine, with a fake terminal, store and tools | `plugin/tests`, `providers/*/tests` |
+| `make coverage` | Tests still run all the code they ran before | `coverage.json` counts the known gaps |
+| `make test-live` | The mods install and work in a real session: bar, sidebar, clicks, resizing, restarts | `tools/installed.mts` |
+| `make lint` | Type-aware rules, size limits, and that no source file is left out | `eslint.config.mts`, `tools/inventory.mts` |
+| `make typecheck` | Mods, tests and tools, against the engine's own types | `tsconfig.json`, `tools/tsconfig.json` |
+| `make validate` | Claude Code accepts each mod | |
+| `make test-tools` | The coverage tool itself | `tools/tests` |
+
+## Writing tests
+
+- Name a test for what a person would notice.
+- Start a bug fix with a test that fails without it.
+- Put fakes in `tests/`, not in a test: `Host` is Claude Code, `Store` the saved
+  choices, `FakePanel` the panel as a tool sees it.
+- Test recovery past the longest wait, 30 seconds, and both directions of every
+  choice.
+
+## Limits
+
+They match Punt Labs' Python standard: 300 lines a file, 50 a function, 4
+parameters, 3 classes a file, complexity 10. No file can switch a rule off for
+itself. Panel modules import inward only; `LAYERS` in `eslint.config.mts` has
+the order.
+
+## Coverage
+
+The test kit cannot measure coverage, so `make coverage` copies each mod, adds
+counters and runs its tests on the copy. A new gap fails the check. So does a
+closed one, until `coverage.json` records it. Raising a number there is a choice
+for the reviewer. Code that runs is not proof that a test would notice it break,
+so break it once and see. A page per file is written to
+`.tmp/quality/report/index.html`.
+
+One path is not counted: a person clicking `✕`. The kit cannot act it out, so
+`make test-live` clicks it in a real session.
+
+## Live sessions
+
+`make types` and `make test-live` start real sessions on a terminal of their
+own, in an empty home folder with a made-up API key. They never send a prompt or
+touch your settings.
