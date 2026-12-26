@@ -1,0 +1,32 @@
+# Qodo v2 review config (punt-kit pr_agent.toml template). One review on open, no per-push re-review, only High findings inline.
+[github_app]
+ignore_bot_pr = true
+pr_commands = ["/agentic_describe", "/agentic_review"]
+handle_push_trigger = false
+
+[review_agent]
+enable_incremental_review = true
+# comments_routing below is authoritative; the threshold restates it (High only inline).
+inline_comments_severity_threshold = 3
+issues_user_guidelines = """
+punt-panel is a Claude Code mod in TypeScript that draws one sidebar for all Punt Labs tools, plus small mods that send it data.
+Targets: Claude Code 2.1.358 or later on macOS and Linux.
+Report every finding in this one pass; do not hold findings back for a later pass.
+Flag only defects reachable by a real caller of the changed code: logic errors, security, API contract breaks, catalog entries that break a consumer's install, wrong version or commit pins.
+Do not flag hypothetical environments (exotic env vars such as CDPATH or GIT_TRACE, control bytes in paths, tests run as root).
+Do not flag what CI enforces: plugin validation, tests, prettier, markdownlint.
+Do not flag lines the PR did not change.
+"""
+compliance_user_guidelines = """
+Apply code rules only: correctness, typing, error handling, security, and the coding standards for the changed files.
+Do not grade PR titles, PR descriptions, or commit messages.
+"""
+smart_router_extra_instructions = """
+High risk: plugin/types/index.d.ts (the contract tools build on), plugin/hooks/register.tsx, and .github/workflows/.
+Low risk: docs-only diffs (*.md).
+"""
+
+[review_agent.comments_routing]
+action_required = "both"
+remediation_recommended = "summary"
+informational = "drop"

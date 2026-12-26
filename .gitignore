@@ -1,0 +1,179 @@
+# === Punt Labs canonical .gitignore ===
+# Source of truth: .bin/gitignore-canonical.template
+# Rollout:         .bin/gitignore-canonical-rollout.sh
+# Repo-specific additions belong BELOW the "# === Repo-specific ===" marker.
+# Everything above it is managed by the rollout script.
+
+# --- Secrets & local overrides ---
+.env
+.env.*
+.env*.local
+!.env.example
+.envrc.local
+.direnv
+.biff.local
+.claude/settings.local.json
+.claude/settings.local.*
+.claude/mcp.local.json
+.mcp.local.json
+# Personal tool enablement imports from here (ethos, and quarry's next release).
+CLAUDE.local.md
+*.local
+*.local.*
+.*.local
+.*.local.*
+
+# --- Punt Labs tool state ---
+# Each tool's own documentation decides what is shared.
+#
+# Committed: everything under .punt-labs/<tool>/ and .punt-labs/ethos.yaml.
+# For ethos that is identities, teams, roles, talents, check sets and the
+# mission records (contracts, results, corrections, delegation records,
+# missions.jsonl). For the other tools it is the on/off marker, the guide and
+# shared config.
+#
+# Never committed: .punt-labs/local/, the per-machine area. Ethos trace and
+# locks, quarry session captures and lux's display setting live there.
+#
+# Ethos writes private files only to .punt-labs/local/ and uses no ignore
+# rules inside .punt-labs/ethos/ (its docs/storage-layout.md and AGENTS.md),
+# so this file has none there, and the rollout removes any repo rule that
+# would hide a file ethos commits.
+.punt-labs/local/
+.punt-labs/**/*.local.*
+.punt-labs/vox/ephemeral/
+.punt-labs/vox/vox.local.md
+# Old locations, ignored until no machine has files there. Quarry 3.x wrote
+# captures to .punt-labs/quarry/captures/ (4.0.0 moved them to local/); lux
+# replaced .punt-labs/lux.md with local/lux/display.local.md.
+.punt-labs/quarry/captures/
+.punt-labs/lux.md
+
+# --- Claude Code runtime state ---
+.claude/*
+!.claude/settings.json
+!.claude/commands/
+!.claude/hooks/
+!.claude/agents/
+!.claude/rules/
+!.claude/skills/
+.claude/scheduled_tasks*
+.claude/worktrees/
+.claude/projects/
+.claude/beadle.poll.*
+*/**/.claude/
+
+# --- Lock files (except uv.lock) ---
+.*.lock
+*.punt-import.lock
+.CLAUDE.md.lock
+.CLAUDE.md.punt-import.lock
+
+# --- Scratch / temp ---
+# .tmp/ is the repo-local TMPDIR (set via .envrc). We keep the directory but
+# ignore its contents. Do NOT add a bare `*.tmp` pattern here — it would match
+# the `.tmp` directory itself, preventing git from descending, and then the
+# `!.tmp/.gitkeep` negation could not re-include the tracked marker.
+.tmp/*
+!.tmp/.gitkeep
+CLAUDE.md.tmp
+
+# --- Worktrees ---
+.worktrees/
+
+# --- OS junk ---
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+Thumbs.db
+ehthumbs.db
+
+# --- Editors / IDEs ---
+.idea/
+.vscode/
+.cursor/
+.codex/
+.accio/
+.claude-flow/
+*.swp
+*.swo
+*~
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+dist/
+build/
+*.egg
+*.egg-info/
+.eggs/
+.mypy_cache/
+.pyright/
+.pytest_cache/
+.pytest-work/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+uv.toml
+
+# --- Node / web ---
+node_modules/
+.astro/
+.vercel/
+
+# --- Go ---
+coverage.out
+*.test
+
+# --- Swift / Xcode ---
+# (Do NOT ignore *.xcodeproj / *.xcworkspace — those directories are tracked;
+# only ignore user-specific state INSIDE them.)
+xcuserdata/
+DerivedData/
+CoverageDerived/
+*.xccheckout
+*.xcresult
+*.xcscmblueprint
+*.hmap
+*.dSYM
+*.dSYM.zip
+*.ipa
+.swiftpm/
+Package.pin
+Package.resolved
+Carthage/Build/
+Carthage/Checkout
+Pods/
+fastlane/report.xml
+fastlane/Preview.html
+fastlane/screenshots/**/*.png
+fastlane/test_output
+iOSInjectionProject/
+playground.xcworkspace
+timeline.xctimeline
+
+# --- LaTeX build artifacts ---
+*.aux
+*.bbl
+*.bcf
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.run.xml
+*.synctex.gz
+*.toc
+
+# === Repo-specific ===
+# Add repo-specific entries below this line. The rollout script preserves
+# everything from here down; everything above is regenerated from the canonical
+# template.
+
+# Ignore any leftover local beads runtime state (tracker retired)
