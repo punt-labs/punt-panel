@@ -101,9 +101,14 @@ export class LiveSession {
   async until(what: string, isTrue: () => boolean): Promise<void> {
     const end = Date.now() + WAIT_MS
     while (!isTrue()) {
-      if (Date.now() > end) throw new Error(`Timed out: ${what}\n${this.screen()}`)
+      if (Date.now() > end) throw new Error(`Timed out: ${what}\n${this.#everything()}`)
       await sleep(250)
     }
+  }
+
+  /** The screen and what has scrolled off it, such as a program's last words. */
+  #everything(): string {
+    return this.#tmux('capture-pane', '-p', '-S', '-')
   }
 
   stop(): void {
