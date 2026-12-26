@@ -119,9 +119,12 @@ test(
   { plugins: [tool] },
   async ($, on) => {
     const saved: unknown[] = []
+    on('store.get', (_, e) =>
+      e.isVersioned ? { value: saved.at(-1), version: saved.length } : { value: saved.at(-1) },
+    )
     on('store.set', (_, e) => {
       saved.push(e.value)
-      return { value: undefined }
+      return { value: { isSet: true, version: saved.length } }
     })
     await $.command.run(FILL)
 

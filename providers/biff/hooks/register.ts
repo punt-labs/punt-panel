@@ -19,8 +19,11 @@ async function show($: EngineInterface): Promise<void> {
   const section = biffSection(now, presence)
   const text = JSON.stringify(section)
   if (text === sent) return
-  const { isShown } = await $.panel.put(section)
-  if (isShown) sent = text
+  try {
+    if ((await $.panel.put(section)).isShown) sent = text
+  } catch {
+    // The panel may be reloading. `sent` is unchanged, so the next poll resends.
+  }
 }
 
 async function readBox($: EngineInterface): Promise<void> {
@@ -62,8 +65,11 @@ async function readPresence($: EngineInterface): Promise<void> {
   } catch {
     presence = undefined
   }
-  await show($)
-  $.clock.after(presence ? PRESENCE_MS : 10_000, () => readPresence($))
+  try {
+    await show($)
+  } finally {
+    $.clock.after(presence ? PRESENCE_MS : 10_000, () => readPresence($))
+  }
 }
 
 export const register: Register = on => {

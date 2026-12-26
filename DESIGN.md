@@ -32,9 +32,11 @@ matches its wording, spacing and colors.
    OpenCode's rule. Otherwise the bar shows. A bar too narrow for every tool
    drops the least urgent first.
 2. **Choices are durable.** Folding and show/hide apply at once and are saved. A
-   failed save is reported and retried. The sidebar waits for the saved choice
-   before it opens, so "off" is never briefly undone.
-3. **Closing with `✕` means off.** `/panel` turns it back on.
+   failed save is reported and retried, even across a reload. The sidebar waits
+   for the saved choice before it opens, so "off" is never briefly undone. Each
+   fold is saved on its own, so two sessions keep each other's.
+3. **Closing with `✕` means off.** `/panel` turns it back on. Where there is no
+   room for the sidebar, `/panel` switches the saved choice between on and off.
 4. **Retries never stop.** They start at half a second and slow to 30 seconds.
 5. **Controls change the tool's own setting.** `mesg on/off` is Biff's setting,
    not a copy. It stands where OpenCode shows Wake, which Claude Code lacks.

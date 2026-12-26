@@ -51,11 +51,15 @@ declare module 'claude-code' {
       sections: Shaped<PanelSection[]>
       folded: Shaped<string[]>
       isWanted: Shaped<boolean>
+      unsaved: Shaped<PanelUnsaved>
       isDocked: Shaped<boolean>
       facts: Shaped<PanelFacts>
     }
   }
 }
+
+/** Choices a person made that are not in the store yet. */
+export type PanelUnsaved = { sidebar?: boolean; folds: Record<string, boolean> }
 
 /** What the panel itself reads from Claude Code. */
 export type PanelFacts = {

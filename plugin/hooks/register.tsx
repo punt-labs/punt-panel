@@ -3,6 +3,14 @@ import type { EngineInterface, Register } from 'claude-code'
 
 import type { Panel, PanelFacts, PanelRow, PanelSection, PanelText } from '../types'
 import {
+  chooseSidebar,
+  isChoiceKnown,
+  loadChoices,
+  readFolded,
+  readWanted,
+  toggleFold,
+} from './choices'
+import {
   BACKGROUND,
   COLORS,
   MAX_SECTIONS,
@@ -23,18 +31,10 @@ import {
 import { mcpSection } from './mcp'
 
 const PANE = 'punt-panel'
-const FOLDED = 'folded'
-const WANTED = 'sidebar'
 const SHAPE = 'sections-1'
 
 const sections = atom({ plugin: 'punt-panel', key: 'sections' } as const, [], {
   shape: SHAPE,
-})
-const folded = atom({ plugin: 'punt-panel', key: 'folded' } as const, [], {
-  shape: 'folded-1',
-})
-const isWanted = atom({ plugin: 'punt-panel', key: 'isWanted' } as const, true, {
-  shape: 'isWanted-1',
 })
 const isDocked = atom({ plugin: 'punt-panel', key: 'isDocked' } as const, false, {
   shape: 'isDocked-1',
@@ -74,85 +74,67 @@ function panelOf(change: (edit: Change) => Promise<void>): Panel {
   }
 }
 
-/** Applies a choice at once, then saves it, retrying until the save lands. */
-async function save(
-  $: EngineInterface,
-  key: string,
-  value: boolean | string[],
-  isCurrent: () => boolean,
-  delay = 500,
-): Promise<void> {
-  if (!isCurrent()) return
-  try {
-    await $.store.set(key, value)
-  } catch {
-    if (delay === 500) {
-      $.ui.toast('Panel choice applied but not saved yet. A restart may undo it. Retrying.')
-    }
-    $.clock.after(delay, () => save($, key, value, isCurrent, Math.min(delay * 2, 30_000)))
-  }
-}
-
 let columns = 0
 let isFullscreen = false
-let isChoiceKnown = false
-let isSettling = false
-let mustSettleAgain = false
-const latest = new Map<string, number>()
+let settling = Promise.resolve()
+let settleDelay = 500
+let isRetrying = false
 
-function choose($: EngineInterface, key: string, value: boolean | string[]): void {
-  const mine = (latest.get(key) ?? 0) + 1
-  latest.set(key, mine)
-  void save($, key, value, () => latest.get(key) === mine)
+/** Makes the sidebar match the terminal and the choice, one call at a time. */
+function settle($: EngineInterface): Promise<void> {
+  settling = settling.then(() => settleOnce($))
+
+  return settling
 }
 
-/** Opens or closes the sidebar so that it matches the terminal and the choice. */
-async function settle($: EngineInterface): Promise<void> {
-  // Until the saved choice is read, opening could undo a person's "off".
-  if (!isChoiceKnown) return
-  if (isSettling) {
-    mustSettleAgain = true
-    return
-  }
-  isSettling = true
+async function settleOnce($: EngineInterface): Promise<void> {
+  // Until the saved choice and the width are known, a guess could open a
+  // sidebar left off, or close one that a reload left open.
+  if (!isChoiceKnown() || columns === 0) return
   try {
-    do {
-      mustSettleAgain = false
-      const open = (await $.ui.panes()).find(pane => pane.id === PANE)
-      let isPlaced = open?.isPlaced ?? false
-      // Docking the sidebar narrows the width a band is told. Add it back, or
-      // the sidebar would close itself, find room again and flicker for ever.
-      const terminal = columns + (isPlaced ? TAKEN_COLUMNS : 0)
-      const hasRoom = isFullscreen && terminal > SIDEBAR_ABOVE
-      const shouldShow = hasRoom && (await read($, isWanted))
-      if (shouldShow && !open) {
-        const opened = await $.ui.open({
-          id: PANE,
-          title: 'Punt Labs',
-          columns: PANE_COLUMNS,
-          backgroundColor: BACKGROUND,
-        })
-        isPlaced = opened.isPlaced
-      } else if (!shouldShow && open) {
-        await $.ui.close({ id: PANE })
-        isPlaced = false
-      }
-      if ((await read($, isDocked)) !== isPlaced) await update($, isDocked, () => isPlaced)
-    } while (mustSettleAgain)
-  } finally {
-    isSettling = false
+    const open = (await $.ui.panes()).find(pane => pane.id === PANE)
+    let isPlaced = open?.isPlaced ?? false
+    // Docking the sidebar narrows the width a band is told. Add it back, or
+    // the sidebar would close itself, find room again and flicker for ever.
+    const terminal = columns + (isPlaced ? TAKEN_COLUMNS : 0)
+    const hasRoom = isFullscreen && terminal > SIDEBAR_ABOVE
+    const shouldShow = hasRoom && (await readWanted($))
+    if (shouldShow && !isPlaced) {
+      // Also for a pane that waits undrawn: asked by a person, it is placed.
+      const opened = await $.ui.open({
+        id: PANE,
+        title: 'Punt Labs',
+        columns: PANE_COLUMNS,
+        backgroundColor: BACKGROUND,
+      })
+      isPlaced = opened.isPlaced
+    } else if (!shouldShow && open) {
+      await $.ui.close({ id: PANE })
+      isPlaced = false
+    }
+    if ((await read($, isDocked)) !== isPlaced) await update($, isDocked, () => isPlaced)
+    settleDelay = 500
+  } catch {
+    if (isRetrying) return
+    isRetrying = true
+    $.clock.after(settleDelay, () => {
+      isRetrying = false
+
+      return settle($)
+    })
+    settleDelay = Math.min(settleDelay * 2, 30_000)
   }
 }
 
-async function want($: EngineInterface, value: boolean): Promise<void> {
-  await update($, isWanted, () => value)
-  choose($, WANTED, value)
+/** Reads the saved choices, trying again until it can, then applies them. */
+async function restore($: EngineInterface, delay = 500): Promise<void> {
+  try {
+    await loadChoices($)
+  } catch {
+    if (delay === 500) $.ui.toast('Could not read your saved panel choices. Retrying.')
+    $.clock.after(delay, () => restore($, Math.min(delay * 2, 30_000)))
+  }
   await settle($)
-}
-
-async function toggleFold($: EngineInterface, id: string): Promise<void> {
-  await update($, folded, ids => (ids.includes(id) ? ids.filter(one => one !== id) : [...ids, id]))
-  choose($, FOLDED, await read($, folded))
 }
 
 async function press($: EngineInterface, section: string, action: string): Promise<void> {
@@ -162,20 +144,6 @@ async function press($: EngineInterface, section: string, action: string): Promi
 
 async function setFacts($: EngineInterface, some: Partial<PanelFacts>): Promise<void> {
   await update($, facts, now => ({ ...now, ...some }))
-}
-
-async function readChoices($: EngineInterface): Promise<void> {
-  try {
-    const wanted = await $.store.get(WANTED)
-    if (typeof wanted === 'boolean') await update($, isWanted, () => wanted)
-    const ids = await $.store.get(FOLDED)
-    if (Array.isArray(ids)) {
-      await update($, folded, () => ids.filter(id => typeof id === 'string'))
-    }
-  } catch {
-    $.ui.toast('Could not read your saved panel choices. Showing the defaults.')
-  }
-  isChoiceKnown = true
 }
 
 async function readUsage($: EngineInterface): Promise<void> {
@@ -220,11 +188,10 @@ export const register: Register = on => {
       description: 'Show or hide the Punt Labs sidebar',
       immediate: true,
     })
-    await readChoices($)
-    await settle($)
-    await readPlace($)
-    await readUsage($)
+    // Each is read again later: the place every 5 seconds, usage every turn.
     $.clock.every(5000, () => readPlace($))
+    await restore($)
+    await Promise.allSettled([readPlace($), readUsage($)])
 
     return next(e)
   })
@@ -251,34 +218,44 @@ export const register: Register = on => {
     return next(e)
   })
 
-  on('command.run', { command: 'panel' }, async $ => {
-    const isShown = await read($, isDocked)
-    await want($, !isShown)
-    if (isShown) return { text: 'Sidebar hidden. Tools now show in the bar above the prompt.' }
+  on('command.run', { command: 'panel' }, async ($, e) => {
+    const { presentation } = e
+    const canShow = presentation.isFullscreen && presentation.columns > SIDEBAR_ABOVE
+    const wasShown = await read($, isDocked)
+    const isOff = wasShown || ((await readWanted($)) && !canShow)
+    await chooseSidebar($, !isOff)
+    await settle($)
+    if (isOff) {
+      return {
+        text: wasShown
+          ? 'Sidebar hidden. Tools now show in the bar above the prompt.'
+          : 'Sidebar off. It will not appear when there is room. Run /panel to turn it on.',
+      }
+    }
     if (await read($, isDocked)) return { text: 'Sidebar shown.' }
+    if (canShow) return { text: 'Sidebar is on. It appears as soon as Claude Code places it.' }
 
     return {
-      text: isFullscreen
+      text: presentation.isFullscreen
         ? `Sidebar is on, and appears once the terminal is wider than ${SIDEBAR_ABOVE} columns.`
         : 'Sidebar is on, but needs the fullscreen layout. Turn it on with /tui.',
     }
   })
 
   on('ui.close', { id: PANE }, async ($, e, next) => {
-    const closed = await next(e)
+    // Recorded first: closing redraws the bar, which would reopen the sidebar.
     if (e.origin.kind === 'person') {
+      await chooseSidebar($, false)
       await update($, isDocked, () => false)
-      await update($, isWanted, () => false)
-      choose($, WANTED, false)
     }
 
-    return closed
+    return next(e)
   })
 
   on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
     const { Box, Button, Text } = $.ui.resolve(e)
     const now = await read($, facts)
-    const closedIds = await read($, folded)
+    const closedIds = await readFolded($)
     const all = await everySection($)
     const width = Math.min(TEXT_COLUMNS, Math.max(10, e.props.bodyColumns - 4))
 

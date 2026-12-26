@@ -22,6 +22,8 @@ async function poll($: EngineInterface): Promise<void> {
     const section = luxSection(scenes)
     const text = JSON.stringify(section)
     if (text !== sent && (await $.panel.put(section)).isShown) sent = text
+  } catch {
+    // The panel may be reloading. `sent` is unchanged, so the next poll resends.
   } finally {
     $.clock.after(failures > 0 ? retryDelay(failures) : POLL_MS, () => poll($))
   }
