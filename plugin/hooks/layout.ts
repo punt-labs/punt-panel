@@ -178,6 +178,9 @@ export function inBar(sections: readonly PanelSection[], width: number): PanelSe
   }))
 }
 
+/** A section is as urgent as its summary or its most urgent dot. */
 function urgency(section: PanelSection): number {
-  return URGENCY[section.summary.tone ?? 'normal']
+  const dots = section.rows.map(row => (row.dot ? URGENCY[row.dot] : 0))
+
+  return Math.max(URGENCY[section.summary.tone ?? 'normal'], ...dots)
 }

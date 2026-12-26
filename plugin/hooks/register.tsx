@@ -393,12 +393,10 @@ export const register: Register = on => {
 }
 
 function folderOf(place: string): string {
-  return (
-    place
-      .replace(/:[^/]*$/, '')
-      .split('/')
-      .at(-1) ?? ''
-  )
+  const last = place.split('/').at(-1) ?? ''
+  const branchAt = last.indexOf(':')
+
+  return branchAt < 0 ? last : last.slice(0, branchAt)
 }
 
 async function everySection($: EngineInterface): Promise<PanelSection[]> {

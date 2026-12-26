@@ -1,7 +1,7 @@
 import type { EngineInterface, Register } from 'claude-code'
 
 import { biffSection, parseMailbox, retryDelay, takesMessages } from './section'
-import type { Mailbox, Presence } from './section'
+import type { Listed, Mailbox, Presence } from './section'
 
 const SERVER = 'plugin:biff:tty'
 const POLL_MS = 2000
@@ -11,8 +11,17 @@ let box: Mailbox | undefined
 let presence: Presence | undefined
 let isTaking: boolean | undefined
 let changes = 0
+/** The latest session list, until the mailbox says which session is this one. */
+let listed: Listed[] | undefined
 let failures = 0
 let sent = ''
+
+/** Takes this session's message setting from the list, once both are here. */
+function learnSetting(): void {
+  if (!box || !listed) return
+  isTaking = takesMessages(listed, box) ?? isTaking
+  listed = undefined
+}
 
 async function show($: EngineInterface): Promise<void> {
   const now = box && { ...box, biff_enabled: isTaking ?? box.biff_enabled }
@@ -30,6 +39,7 @@ async function readBox($: EngineInterface): Promise<void> {
   const home = await $.env.get('HOME')
   const id = await $.session.id()
   box = parseMailbox(await $.fs.read(`${home}/.punt-labs/biff/unread/${id}.json`))
+  learnSetting()
 }
 
 /** Reads the mailbox for as long as the session lasts, slowing while it fails. */
@@ -59,8 +69,9 @@ async function readPresence($: EngineInterface): Promise<void> {
       ? { online: list.length, at: `${two(at.getHours())}:${two(at.getMinutes())}` }
       : undefined
     // A list asked for before the last change does not know of it.
-    if (Array.isArray(list) && box && changes === changesBefore) {
-      isTaking = takesMessages(list, box) ?? isTaking
+    if (Array.isArray(list) && changes === changesBefore) {
+      listed = list
+      learnSetting()
     }
   } catch {
     presence = undefined
@@ -95,6 +106,7 @@ export const register: Register = on => {
       else {
         isTaking = enabled
         changes += 1
+        listed = undefined
         await show($)
       }
 

@@ -24,7 +24,7 @@ export function parseMailbox(text: string): Mailbox {
   }
 }
 
-type Listed = { user?: string; tty_name?: string; repo?: string; biff_enabled?: boolean }
+export type Listed = { user?: string; tty_name?: string; repo?: string; biff_enabled?: boolean }
 
 /**
  * Whether this session takes messages, from Biff's session list. The status

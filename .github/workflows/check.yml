@@ -18,6 +18,8 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
-      - run: npm ci
-      - run: npm install --global @anthropic-ai/claude-code@2.1.358
+      - run: npm ci --ignore-scripts
+      - run: npm install --global --ignore-scripts @anthropic-ai/claude-code@2.1.358
+      # The one install script that is needed: it puts the claude program in place.
+      - run: node "$(npm root --global)/@anthropic-ai/claude-code/install.cjs"
       - run: make validate test format-check
