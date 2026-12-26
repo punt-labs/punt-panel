@@ -1,7 +1,10 @@
 import { expect, test } from 'claude-code/testing'
 
-import { inBar } from './layout'
-import { mcpSection, shortNames } from './mcp'
+import { inBar } from '../hooks/bar'
+import { mcpSection, withShortNames } from '../hooks/mcp'
+
+const shortNames = (names: string[]) =>
+  withShortNames(names.map(name => ({ name }))).map(one => one.name)
 
 test('servers read as people know them, and stay distinct', () => {
   expect(
@@ -54,4 +57,13 @@ test("a failed server keeps MCP in a crowded bar, in OpenCode's quiet color", ()
   if (!mcp) throw new Error('no section')
   expect(mcp.summary.tone).toBe('muted')
   expect(inBar([mcp, biff], 25).map(one => one.id)).toEqual(['mcp'])
+})
+
+test('servers in the same state are listed by name', () => {
+  const section = mcpSection([
+    { name: 'b', state: 'connected' },
+    { name: 'a', state: 'connected' },
+  ])
+  expect(section?.rows.map(row => row.left.text)).toEqual(['a', 'b'])
+  expect(section?.summary.text).toBe('2 active')
 })

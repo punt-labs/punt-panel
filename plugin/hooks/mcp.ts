@@ -1,5 +1,5 @@
 import type { PanelSection, PanelTone } from '../types'
-import { admit } from './layout'
+import { admit } from './section'
 
 export type McpServer = {
   name: string
@@ -16,25 +16,27 @@ const STATES: Record<McpServer['state'], { word: string; dot: PanelTone; rank: n
 }
 
 /**
- * The names a reader knows servers by. A plugin's only server goes by the
- * plugin (`plugin:biff:tty` is `biff`); one of several goes by its own name,
+ * Gives servers the names a reader knows them by. A plugin's only server goes by
+ * the plugin (`plugin:biff:tty` is `biff`); one of several goes by its own name,
  * with the plugin in front when two plugins use that name.
  */
-export function shortNames(names: readonly string[]): string[] {
-  const pluginOf = (name: string) => /^plugin:([^:]+):(.+)$/.exec(name)
-  const plugins = names.map(name => pluginOf(name)?.[1])
+export function withShortNames<T extends { name: string }>(servers: readonly T[]): T[] {
+  const parsed = servers.map(one => {
+    const [, plugin, server] = /^plugin:([^:]+):(.+)$/.exec(one.name) ?? []
 
-  const short = names.map(name => {
-    const [, plugin, server] = pluginOf(name) ?? []
-    if (!plugin || !server) return name.replace(/^claude\.ai /, '')
+    return { one, plugin, server }
+  })
+  const short = parsed.map(({ one, plugin, server }) => {
+    if (!plugin || !server) return { one, plugin, name: one.name.replace(/^claude\.ai /, '') }
+    const isOnly = parsed.filter(other => other.plugin === plugin).length === 1
 
-    return plugins.filter(one => one === plugin).length > 1 ? server : plugin
+    return { one, plugin, name: isOnly ? plugin : server }
   })
 
-  return short.map((name, i) => {
-    const isTaken = short.filter(one => one === name).length > 1
+  return short.map(({ one, plugin, name }) => {
+    const isTaken = short.filter(other => other.name === name).length > 1
 
-    return isTaken && plugins[i] ? `${plugins[i]}:${name}` : name
+    return { ...one, name: isTaken && plugin ? `${plugin}:${name}` : name }
   })
 }
 
@@ -44,9 +46,7 @@ export function mcpSection(servers: readonly McpServer[]): PanelSection | undefi
   const active = servers.filter(one => one.state === 'connected').length
   const errors = servers.filter(one => one.state === 'failed' || one.state === 'needs-auth').length
   const trouble = errors > 0 ? `, ${errors} error${errors === 1 ? '' : 's'}` : ''
-  const names = shortNames(servers.map(one => one.name))
-  const named = servers.map((one, i) => ({ ...one, name: names[i] ?? one.name }))
-  const sorted = named.sort(
+  const sorted = withShortNames(servers).toSorted(
     (a, b) => STATES[a.state].rank - STATES[b.state].rank || a.name.localeCompare(b.name),
   )
 

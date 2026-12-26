@@ -1,118 +1,106 @@
 import type { EngineInterface, Register } from 'claude-code'
 
-import { biffSection, parseMailbox, retryDelay, takesMessages } from './section'
-import type { Listed, Mailbox, Presence } from './section'
+import { Backoff } from './backoff'
+import { BiffStatus } from './status'
+import { parseMailbox, parseSessions } from './wire'
+import type { Mailbox } from './wire'
 
 const SERVER = 'plugin:biff:tty'
 const POLL_MS = 2000
-const PRESENCE_MS = 60_000
+const SESSIONS_MS = 60_000
+const SESSIONS_RETRY_MS = 10_000
 
-let box: Mailbox | undefined
-let presence: Presence | undefined
-let isTaking: boolean | undefined
-let changes = 0
-/** The latest session list, until the mailbox says which session is this one. */
-let listed: Listed[] | undefined
-let failures = 0
+const status = new BiffStatus()
+const backoff = new Backoff()
 let sent = ''
 
-/** Takes this session's message setting from the list, once both are here. */
-function learnSetting(): void {
-  if (!box || !listed) return
-  isTaking = takesMessages(listed, box) ?? isTaking
-  listed = undefined
-}
-
+/** Sends the section when it changed. */
 async function show($: EngineInterface): Promise<void> {
-  const now = box && { ...box, biff_enabled: isTaking ?? box.biff_enabled }
-  const section = biffSection(now, presence)
-  const text = JSON.stringify(section)
+  const section = status.section()
+  const text = JSON.stringify(section ?? 'unavailable')
   if (text === sent) return
   try {
-    if ((await $.panel.put(section)).isShown) sent = text
+    const answer = section
+      ? await $.panel.put(section)
+      : await $.panel.unavailable({ id: 'biff', title: 'Biff' })
+    if (answer.isShown) sent = text
   } catch {
     // The panel may be reloading. `sent` is unchanged, so the next poll resends.
   }
 }
 
-async function readBox($: EngineInterface): Promise<void> {
-  const home = await $.env.get('HOME')
+async function readMailbox($: EngineInterface): Promise<Mailbox> {
+  const home = (await $.env.get('HOME')) ?? ''
   const id = await $.session.id()
-  box = parseMailbox(await $.fs.read(`${home}/.punt-labs/biff/unread/${id}.json`))
-  learnSetting()
+
+  return parseMailbox(await $.fs.read(`${home}/.punt-labs/biff/unread/${id}.json`))
 }
 
 /** Reads the mailbox for as long as the session lasts, slowing while it fails. */
-async function poll($: EngineInterface): Promise<void> {
+async function pollMailbox($: EngineInterface): Promise<void> {
+  let wait = POLL_MS
   try {
-    await readBox($)
-    failures = 0
+    status.hearMailbox(await readMailbox($))
+    backoff.reset()
   } catch {
-    box = undefined
-    failures += 1
+    status.hearMailbox(undefined)
+    wait = backoff.next()
   }
-  try {
-    await show($)
-  } finally {
-    $.clock.after(failures > 0 ? retryDelay(failures) : POLL_MS, () => poll($))
-  }
+  await show($)
+  $.clock.after(wait, () => {
+    void pollMailbox($)
+  })
 }
 
-async function readPresence($: EngineInterface): Promise<void> {
-  const changesBefore = changes
-  const who = await $.process.run(['biff', '--json', 'who']).catch(() => undefined)
+/** Asks who is online for as long as the session lasts. */
+async function pollSessions($: EngineInterface): Promise<void> {
+  const asOf = status.changes
+  let wait = SESSIONS_MS
   try {
-    const list: unknown = who?.exitCode === 0 ? JSON.parse(who.stdout) : undefined
-    const at = new Date(await $.clock.now())
-    const two = (n: number) => String(n).padStart(2, '0')
-    presence = Array.isArray(list)
-      ? { online: list.length, at: `${two(at.getHours())}:${two(at.getMinutes())}` }
-      : undefined
-    // A list asked for before the last change does not know of it.
-    if (Array.isArray(list) && changes === changesBefore) {
-      listed = list
-      learnSetting()
-    }
+    const who = await $.process.run(['biff', '--json', 'who'])
+    const sessions = parseSessions(who.stdout)
+    status.hearSessions(sessions, new Date(await $.clock.now()), asOf)
   } catch {
-    presence = undefined
+    status.loseSessions()
+    wait = SESSIONS_RETRY_MS
   }
-  try {
-    await show($)
-  } finally {
-    $.clock.after(presence ? PRESENCE_MS : 10_000, () => readPresence($))
+  await show($)
+  $.clock.after(wait, () => {
+    void pollSessions($)
+  })
+}
+
+function openInbox($: EngineInterface): void {
+  $.command.run({ command: 'biff:read' }).catch(() => {
+    $.ui.toast('Could not open Biff mail. Run /biff:read.')
+  })
+}
+
+async function toggleMessages($: EngineInterface): Promise<void> {
+  const enabled = !status.isTaking
+  const result = await $.mcp.call(SERVER, 'mesg', { enabled }).catch(() => ({ isError: true }))
+  if (result.isError) {
+    $.ui.toast('Biff did not change the setting. Try again.')
+
+    return
   }
+  status.setTaking(enabled)
+  await show($)
 }
 
 export const register: Register = on => {
-  on('session.start', async ($, e, next) => {
-    void poll($)
-    void readPresence($)
+  on('session.start', ($, e, next) => {
+    void pollMailbox($)
+    void pollSessions($)
 
     return next(e)
   })
 
   on('panel.press', { section: 'biff' }, async ($, e, next) => {
-    if (e.action === 'read') {
-      void $.command.run({ command: 'biff:read' }).catch(() => {
-        $.ui.toast('Could not open Biff mail. Run /biff:read.')
-      })
+    if (e.action === 'read') openInbox($)
+    else if (e.action === 'mesg') await toggleMessages($)
+    else return next(e)
 
-      return { value: { isHandled: true } }
-    }
-    if (e.action === 'mesg') {
-      const enabled = !(isTaking ?? box?.biff_enabled ?? true)
-      const result = await $.mcp.call(SERVER, 'mesg', { enabled }).catch(() => ({ isError: true }))
-      if (result.isError) $.ui.toast('Biff did not change the setting. Try again.')
-      else {
-        isTaking = enabled
-        changes += 1
-        listed = undefined
-        await show($)
-      }
-
-      return { value: { isHandled: true } }
-    }
-
-    return next(e)
+    return { value: { isHandled: true } }
   })
 }

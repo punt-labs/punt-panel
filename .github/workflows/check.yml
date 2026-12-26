@@ -12,14 +12,11 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 24
-      - run: npm ci --ignore-scripts
-      - run: npm install --global --ignore-scripts @anthropic-ai/claude-code@2.1.358
-      # The one install script that is needed: it puts the claude program in place.
-      - run: node "$(npm root --global)/@anthropic-ai/claude-code/install.cjs"
-      - run: make validate test format-check
+          persist-credentials: false
+      - uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
+      # The same shell and the same command as on a developer's machine.
+      - run: nix develop --command make check

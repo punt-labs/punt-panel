@@ -30,9 +30,17 @@ export type PanelSection = {
 
 export type PanelPress = { section: string; action: string }
 
+/** Whether the panel took a section, and why not when it did not. */
+export type PanelAnswer = { isShown: boolean; reason?: string }
+
 export type Panel = {
   /** Adds the section, or replaces the one with the same id. */
-  put: (section: PanelSection) => Promise<{ isShown: boolean; reason?: string }>
+  put: (section: PanelSection) => Promise<PanelAnswer>
+  /**
+   * Says that the tool cannot reach its own service and is trying again.
+   * The panel words it, so that every tool says it alike. A `put` ends it.
+   */
+  unavailable: (tool: { id: string; title: string }) => Promise<PanelAnswer>
   /** Takes the section away. */
   remove: (target: { id: string }) => Promise<void>
   /**
@@ -65,7 +73,7 @@ export type PanelUnsaved = { sidebar?: boolean; folds: Record<string, boolean> }
 export type PanelFacts = {
   title: string
   place: string
-  tokens?: number
-  percent?: number
-  usd?: number
+  tokens?: number | undefined
+  percent?: number | undefined
+  usd?: number | undefined
 }

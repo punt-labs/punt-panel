@@ -1,0 +1,162 @@
+import type { On } from 'claude-code'
+import { mock } from 'claude-code/testing'
+
+export const START = { cwd: '/home/me/work', surface: 'terminal', isInteractive: true } as const
+
+/** The sidebar, as Claude Code asks for its drawing. */
+export const PANE = {
+  plugin: 'punt-panel',
+  surface: 'terminal',
+  component: 'Pane',
+  requestId: 'punt-panel',
+  props: {
+    title: 'Punt Labs',
+    isFocused: false,
+    bodyColumns: 41,
+    placement: 'dock',
+    scroll: { offset: 0, bodyRows: 40 },
+    view: {},
+  },
+} as const
+
+/** The band above the prompt, in a terminal of this width. */
+export const at = (columns: number, isFullscreen = true) =>
+  ({
+    plugin: 'punt-panel',
+    surface: 'terminal',
+    component: 'AbovePrompt',
+    viewport: { columns, rows: 45, isFullscreen },
+    props: {
+      hasSurvey: false,
+      isCollapsed: false,
+      isWorking: false,
+      maxRows: 10,
+      bodyColumns: 95,
+      scroll: { offset: 0, bodyRows: 10 },
+      view: {},
+    },
+  }) as const
+
+/** A command typed by the person. */
+export const typed = (command: string, columns: number, isFullscreen = true) =>
+  ({
+    command,
+    args: '',
+    origin: { kind: 'composer' },
+    presentation: { isFullscreen, columns },
+  }) as const
+
+/** A saved-choice store that can fail, and that another session can write to. */
+export class Store {
+  readonly entries = new Map<string, unknown>()
+  readonly versions = new Map<string, number>()
+  isReadable = true
+  isWritable = true
+  /** While set, reads and writes of this key wait. */
+  held: { key: string; until: Promise<void> } | undefined
+
+  constructor(on: On, start: Record<string, unknown> = {}) {
+    for (const [key, value] of Object.entries(start)) this.write(key, value)
+    on('store.get', async (_, e) => {
+      if (this.held?.key === e.key) await this.held.until
+      if (!this.isReadable) throw new Error('store busy')
+      const value = this.entries.get(e.key)
+
+      return e.isVersioned ? { value, version: this.versions.get(e.key) ?? 0 } : { value }
+    })
+    on('store.set', async (_, e) => {
+      if (this.held?.key === e.key) await this.held.until
+      if (!this.isWritable) throw new Error('disk full')
+      const version = this.versions.get(e.key) ?? 0
+      if (e.ifVersion !== undefined && e.ifVersion !== version) {
+        return { value: { isSet: false, version } }
+      }
+      this.write(e.key, e.value)
+
+      return {
+        value: e.ifVersion === undefined ? undefined : { isSet: true, version: version + 1 },
+      }
+    })
+  }
+
+  write(key: string, value: unknown): void {
+    this.entries.set(key, value)
+    this.versions.set(key, (this.versions.get(key) ?? 0) + 1)
+  }
+}
+
+/** Claude Code with room for one pane. `isAsked` says whether an open is placed. */
+export class Host {
+  isOpen = false
+  isPlaced = false
+  isAsked = true
+  failures = 0
+  branch: string | undefined = 'main'
+  gitExit = 0
+  cwd = '/home/me/work'
+  readonly seen: string[] = []
+  readonly toasts: string[] = []
+
+  constructor(on: On) {
+    mock.env(on, { HOME: '/home/me' })
+    this.#answerSession(on)
+    this.#answerPanes(on)
+  }
+
+  #answerSession(on: On): void {
+    on('ui.toast', (_, e) => {
+      this.toasts.push(e.text)
+
+      return { value: undefined }
+    })
+    on('command.register', () => ({ value: { command: 'panel' } }))
+    on('session.start', (_, e) => ({ cwd: e.cwd }))
+    on('session.measure', (_, e) => ({ changed: e.changed }))
+    on('classic.SessionStart', () => ({}))
+    on('classic.UserPromptSubmit', () => ({}))
+    on('session.cwd', () => ({ value: this.cwd }))
+    on('session.usage', () => ({ value: { startedAt: 0, context: { window: 1 }, rateLimits: [] } }))
+    on('process.run', () => {
+      if (this.branch === undefined) throw new Error('git is not installed')
+
+      return {
+        value: {
+          exitCode: this.gitExit,
+          stdout: this.branch,
+          stderr: '',
+          isStdoutTruncated: false,
+          isStderrTruncated: false,
+        },
+      }
+    })
+  }
+
+  #answerPanes(on: On): void {
+    on('ui.panes', () => {
+      if (this.failures > 0) {
+        this.failures -= 1
+        throw new Error('host busy')
+      }
+      const { isPlaced } = this
+      const pane = { id: 'punt-panel', title: '', isShown: isPlaced, isFocused: false, isPlaced }
+
+      return { value: this.isOpen ? [pane] : [] }
+    })
+    on('ui.open', () => {
+      this.isOpen = true
+      this.isPlaced = this.isAsked
+      this.seen.push('open')
+
+      return {
+        value: this.isAsked ? { isPlaced: true } : { isPlaced: false, reason: 'too narrow' },
+      }
+    })
+    on('ui.close', () => {
+      this.isOpen = false
+      this.isPlaced = false
+      this.seen.push('close')
+
+      return { value: undefined }
+    })
+  }
+}

@@ -1,32 +1,43 @@
 import type { EngineInterface, Register } from 'claude-code'
+import type { PanelSection } from 'punt-panel'
 
-import { countScenes, luxSection, retryDelay } from './section'
+import { Backoff } from './backoff'
+import { countScenes, luxSection } from './scenes'
 
 const POLL_MS = 15_000
 
-let failures = 0
+const backoff = new Backoff()
 let sent = ''
+
+/** Sends the section when it changed. Without one, Lux is unavailable. */
+async function show($: EngineInterface, section?: PanelSection): Promise<void> {
+  const text = JSON.stringify(section ?? 'unavailable')
+  if (text === sent) return
+  try {
+    const answer = section
+      ? await $.panel.put(section)
+      : await $.panel.unavailable({ id: 'lux', title: 'Lux' })
+    if (answer.isShown) sent = text
+  } catch {
+    // The panel may be reloading. `sent` is unchanged, so the next poll resends.
+  }
+}
 
 /** Asks Lux for as long as the session lasts, slowing while it fails. */
 async function poll($: EngineInterface): Promise<void> {
-  let scenes: number | undefined
+  let section: PanelSection | undefined
+  let wait = POLL_MS
   try {
     const listed = await $.process.run(['lux', 'scene', 'ls', '--json'])
-    if (listed.exitCode !== 0) throw new Error('lux failed')
-    scenes = countScenes(listed.stdout)
-    failures = 0
+    section = luxSection(countScenes(listed.stdout))
+    backoff.reset()
   } catch {
-    failures += 1
+    wait = backoff.next()
   }
-  try {
-    const section = luxSection(scenes)
-    const text = JSON.stringify(section)
-    if (text !== sent && (await $.panel.put(section)).isShown) sent = text
-  } catch {
-    // The panel may be reloading. `sent` is unchanged, so the next poll resends.
-  } finally {
-    $.clock.after(failures > 0 ? retryDelay(failures) : POLL_MS, () => poll($))
-  }
+  await show($, section)
+  $.clock.after(wait, () => {
+    void poll($)
+  })
 }
 
 export const register: Register = on => {

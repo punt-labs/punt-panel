@@ -55,16 +55,22 @@ on('panel.press', { section: 'biff' }, async ($, e) => {
 ```
 
 `rows` fill the sidebar. `summary` fills the bar and a folded heading. Always
-send both: a tool is never told which form is on screen. The full contract is
+send both: a tool is never told which form is on screen. When the tool cannot
+reach its own service, call `$.panel.unavailable({ id, title })`; the next `put`
+ends it. The full contract is
 [`plugin/types/index.d.ts`](plugin/types/index.d.ts).
 
 ## Develop
 
-`make check` runs what CI runs. To try a change, start a session with it:
+With [Nix](https://nixos.org) and [direnv](https://direnv.net), run
+`direnv allow` once and every tool is there. Without direnv, use `nix develop`.
+
+`make check` runs what CI runs; `make help` lists the parts. To try a change,
+start a session with it:
 
 ```text
 claude --plugin-dir plugin --plugin-dir providers/biff --plugin-dir providers/lux
 ```
 
-That session also writes the type files `make types` needs.
-See [DESIGN.md](DESIGN.md) for the decisions behind the panel.
+See [TESTING.md](TESTING.md) for the tests and limits, and
+[DESIGN.md](DESIGN.md) for the decisions behind the panel.

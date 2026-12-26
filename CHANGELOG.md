@@ -11,3 +11,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `/panel` to show or hide the sidebar. Visibility and folded sections are saved.
 - `$.panel.put`, `$.panel.remove` and `panel.press` for tools.
 - Sections for MCP servers, Biff and Lux.
+- `$.panel.unavailable` for a tool that cannot reach its own service.
+- A Nix and direnv development shell with a pinned Claude Code.
+- Type-aware linting, strict type checks, measured coverage and a check of the
+  installed mods in a real session, all in `make check` and CI.
+
+### Fixed
+
+- Narrowing a wide terminal left the sidebar across the conversation instead of
+  showing the bar.

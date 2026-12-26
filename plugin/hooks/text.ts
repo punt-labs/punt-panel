@@ -1,0 +1,51 @@
+const graphemes = new Intl.Segmenter(undefined, { granularity: 'grapheme' })
+
+/** First and last code points of the blocks a terminal draws two columns wide. */
+const WIDE: readonly (readonly [number, number])[] = [
+  [0x1100, 0x115f],
+  [0x2e80, 0xa4cf],
+  [0xac00, 0xd7a3],
+  [0xf900, 0xfaff],
+  [0xfe30, 0xfe6f],
+  [0xff00, 0xff60],
+  [0xffe0, 0xffe6],
+  [0x20000, 0x3fffd],
+]
+
+function widthOfOne(grapheme: string): number {
+  if (/\p{Emoji_Presentation}|\uFE0F/u.test(grapheme)) return 2
+  const code = Number(grapheme.codePointAt(0))
+
+  return WIDE.some(([first, last]) => first <= code && code <= last) ? 2 : 1
+}
+
+export function widthOf(text: string): number {
+  let width = 0
+  for (const { segment } of graphemes.segment(text)) width += widthOfOne(segment)
+
+  return width
+}
+
+/** Cuts `text` to `width` columns, ending in an ellipsis when it was cut. */
+export function fit(text: string, width: number): string {
+  if (widthOf(text) <= width) return text
+  if (width < 1) return ''
+  let line = ''
+  let used = 1
+  for (const { segment } of graphemes.segment(text)) {
+    used += widthOfOne(segment)
+    if (used > width) break
+    line += segment
+  }
+
+  return `${line}…`
+}
+
+/** Keeps the end of a path, which is the part that tells two apart. */
+export function fitPath(path: string, width: number): string {
+  if (widthOf(path) <= width) return path
+  const kept = [...graphemes.segment(path)].map(one => one.segment)
+  while (kept.length > 0 && widthOf(kept.join('')) > width - 1) kept.shift()
+
+  return `…${kept.join('')}`
+}

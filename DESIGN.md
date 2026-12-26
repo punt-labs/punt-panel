@@ -9,7 +9,9 @@ matches its wording, spacing and colors.
    the choice between sidebar and bar. Tools send data and answer presses.
 2. **Tools are never told which form is on screen.** Every section carries both
    `rows` for the sidebar and a `summary` for the bar and folded heading.
-3. **The API is three calls:** `$.panel.put`, `$.panel.remove` and `panel.press`.
+3. **The API is four calls:** `$.panel.put`, `$.panel.unavailable`,
+   `$.panel.remove` and `panel.press`. The panel words "unavailable" itself, so
+   every tool says it alike.
 4. **Each tool's section is a separate mod.** The Biff and Lux ones live in this
    repo until their own plugins take them over.
 
@@ -45,6 +47,16 @@ matches its wording, spacing and colors.
 7. **Lux counts every scene on the display.** Its list does not say which scenes
    belong to this session.
 
+## Development
+
+1. **The Nix shell pins everything,** Claude Code included. It is offered as
+   `PUNT_PANEL_CLAUDE`, not on `PATH`, so your own `claude` is untouched. To
+   move to a new version, change `nix/claude-code.json`.
+2. **The engine's type files are not committed.** They are 1.3 MB and belong to
+   one version. `make types` has the pinned Claude Code write them.
+3. **Coverage may not fall,** and a gain must be recorded, so it cannot be lost
+   later. See [TESTING.md](TESTING.md).
+
 ## Differences from OpenCode
 
 - Claude Code draws a left border, a `✕`, and lighter top and bottom rows around
@@ -60,3 +72,6 @@ matches its wording, spacing and colors.
   Sections are therefore stored by the added call, not by a hook.
 - **Reported width.** A docked sidebar takes 42 columns from the width a band is
   told. They are added back, or the sidebar would open and close for ever.
+- **Moved sidebar.** When the terminal gets narrow, Claude Code moves a docked
+  sidebar into the conversation and still calls it placed. Only the drawing is
+  told, so the drawing reports it and the bar takes over.

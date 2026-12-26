@@ -1,6 +1,9 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface } from 'claude-code'
 
+import { Backoff } from './backoff'
+import { SingleFlight } from './single-flight'
+
 const SIDEBAR = 'sidebar'
 const FOLDED = 'folded'
 
@@ -14,17 +17,17 @@ const isWanted = atom({ plugin: 'punt-panel', key: 'isWanted' } as const, true, 
 const unsaved = atom(
   { plugin: 'punt-panel', key: 'unsaved' } as const,
   { folds: {} },
-  {
-    shape: 'unsaved-1',
-  },
+  { shape: 'unsaved-1' },
 )
 
+type Folds = Readonly<Record<string, boolean>>
+
+const saving = new SingleFlight()
+const backoff = new Backoff()
 let isKnown = false
 let sidebarChoices = 0
 let foldChoices = 0
-let isSaving = false
-let mustSaveAgain = false
-let retry = 0
+let latestRetry = 0
 
 /** False until the saved choice is read or a person makes one. */
 export function isChoiceKnown(): boolean {
@@ -36,6 +39,7 @@ export function readWanted($: EngineInterface): Promise<boolean> {
   return read($, isWanted)
 }
 
+/** The ids of the sections the person folded. */
 export function readFolded($: EngineInterface): Promise<string[]> {
   return read($, folded)
 }
@@ -58,13 +62,21 @@ export async function toggleFold($: EngineInterface, id: string): Promise<void> 
 
 /** Takes the saved choices, except where a newer one is unsaved. Rejects if it cannot. */
 export async function loadChoices($: EngineInterface): Promise<void> {
-  const sidebarBefore = sidebarChoices
+  await loadSidebar($)
+  await loadFolds($)
+  void save($)
+}
+
+async function loadSidebar($: EngineInterface): Promise<void> {
+  const before = sidebarChoices
   const wanted = (await read($, unsaved)).sidebar ?? (await $.store.get(SIDEBAR))
   if (typeof wanted === 'boolean') {
-    await update($, isWanted, now => (sidebarChoices === sidebarBefore ? wanted : now))
+    await update($, isWanted, now => (sidebarChoices === before ? wanted : now))
   }
   isKnown = true
+}
 
+async function loadFolds($: EngineInterface): Promise<void> {
   let before: number
   do {
     before = foldChoices
@@ -72,64 +84,65 @@ export async function loadChoices($: EngineInterface): Promise<void> {
     const ids = withFolds(idsIn(await $.store.get(FOLDED)), folds)
     await update($, folded, now => (foldChoices === before ? ids : now))
   } while (foldChoices !== before)
-  void save($)
 }
 
 /** Saves what is unsaved, trying again until it lands. */
-async function save($: EngineInterface, delay = 500): Promise<void> {
-  if (isSaving) {
-    mustSaveAgain = true
-    return
-  }
-  isSaving = true
+async function save($: EngineInterface): Promise<void> {
   try {
-    do {
-      mustSaveAgain = false
-      const { sidebar, folds } = await read($, unsaved)
-      if (sidebar !== undefined) {
-        await $.store.set(SIDEBAR, sidebar)
-        await update($, unsaved, now => (now.sidebar === sidebar ? { folds: now.folds } : now))
-      }
-      if (Object.keys(folds).length > 0) {
-        await saveFolds($, folds)
-        await update($, unsaved, now => ({
-          ...now,
-          folds: Object.fromEntries(
-            Object.entries(now.folds).filter(([id, isFolded]) => folds[id] !== isFolded),
-          ),
-        }))
-      }
-    } while (mustSaveAgain)
+    await saving.run(() => saveOnce($))
+    backoff.reset()
   } catch {
-    if (delay === 500) {
-      $.ui.toast('Panel choice applied but not saved yet. A restart may undo it. Retrying.')
-    }
-    retry += 1
-    const mine = retry
-    $.clock.after(delay, () => (mine === retry ? save($, Math.min(delay * 2, 30_000)) : undefined))
-  } finally {
-    isSaving = false
+    retrySave($)
+  }
+}
+
+function retrySave($: EngineInterface): void {
+  if (backoff.isFresh) {
+    $.ui.toast('Panel choice applied but not saved yet. A restart may undo it. Retrying.')
+  }
+  latestRetry += 1
+  const mine = latestRetry
+  // Only the newest retry runs, or each new choice would add another chain.
+  $.clock.after(backoff.next(), () => {
+    if (mine === latestRetry) void save($)
+  })
+}
+
+async function saveOnce($: EngineInterface): Promise<void> {
+  const { sidebar, folds } = await read($, unsaved)
+  if (sidebar !== undefined) {
+    await $.store.set(SIDEBAR, sidebar)
+    await update($, unsaved, now => (now.sidebar === sidebar ? { folds: now.folds } : now))
+  }
+  if (Object.keys(folds).length > 0) {
+    await saveFolds($, folds)
+    await update($, unsaved, now => ({ ...now, folds: withoutSaved(now.folds, folds) }))
   }
 }
 
 /** Changes only these folds, keeping what other sessions saved. */
-async function saveFolds($: EngineInterface, folds: Record<string, boolean>): Promise<void> {
-  for (;;) {
+async function saveFolds($: EngineInterface, folds: Folds): Promise<void> {
+  let isSaved: boolean
+  do {
     const held = await $.store.get(FOLDED, { isVersioned: true })
-    const { isSet } = await $.store.set(FOLDED, withFolds(idsIn(held.value), folds), {
-      ifVersion: held.version,
-    })
-    if (isSet) return
-  }
+    const ids = withFolds(idsIn(held.value), folds)
+    const answer = await $.store.set(FOLDED, ids, { ifVersion: held.version })
+    isSaved = answer.isSet
+  } while (!isSaved)
 }
 
 function idsIn(value: unknown): string[] {
   return Array.isArray(value) ? value.filter(id => typeof id === 'string') : []
 }
 
-function withFolds(ids: readonly string[], folds: Readonly<Record<string, boolean>>): string[] {
+function withFolds(ids: readonly string[], folds: Folds): string[] {
   const kept = ids.filter(id => folds[id] !== false)
   const added = Object.keys(folds).filter(id => folds[id] === true && !ids.includes(id))
 
   return [...kept, ...added]
+}
+
+/** The folds chosen since `saved` was read. */
+function withoutSaved(folds: Folds, saved: Folds): Record<string, boolean> {
+  return Object.fromEntries(Object.entries(folds).filter(([id, is]) => saved[id] !== is))
 }
