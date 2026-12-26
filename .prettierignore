@@ -1,0 +1,4 @@
+node_modules
+*.md
+**/.claude-plugin/types
+package-lock.json

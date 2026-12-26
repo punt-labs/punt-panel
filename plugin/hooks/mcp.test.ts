@@ -1,0 +1,43 @@
+import { expect, test } from 'claude-code/testing'
+
+import { mcpSection, shortNames } from './mcp'
+
+test('servers read as people know them, and stay distinct', () => {
+  expect(
+    shortNames([
+      'plugin:biff:tty',
+      'plugin:eng:linear',
+      'plugin:eng:slack',
+      'claude.ai Miro',
+      'qodo',
+    ]),
+  ).toEqual(['biff', 'linear', 'slack', 'Miro', 'qodo'])
+})
+
+test('two plugins with a server of one name are told apart', () => {
+  expect(shortNames(['plugin:a:gmail', 'plugin:a:x', 'plugin:b:gmail', 'plugin:b:y'])).toEqual([
+    'a:gmail',
+    'x',
+    'b:gmail',
+    'y',
+  ])
+})
+
+test('the MCP section counts and words servers as OpenCode does', () => {
+  const section = mcpSection([
+    { name: 'a', state: 'connected' },
+    { name: 'b', state: 'needs-auth' },
+    { name: 'c', state: 'failed' },
+    { name: 'd', state: 'disabled' },
+    { name: 'e', state: 'pending' },
+  ])
+  expect(section?.summary.text).toBe('1 active, 2 errors')
+  expect(section?.rows.map(row => `${row.left.text} ${row.right?.text}`)).toEqual([
+    'c Error',
+    'b Sign in',
+    'e Connecting',
+    'a Connected',
+    'd Disabled',
+  ])
+  expect(mcpSection([])).toBeUndefined()
+})

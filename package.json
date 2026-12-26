@@ -1,0 +1,12 @@
+{
+  "name": "@punt-labs/punt-panel",
+  "version": "0.1.0",
+  "private": true,
+  "description": "One sidebar for every Punt Labs tool in Claude Code",
+  "license": "MIT",
+  "devDependencies": {
+    "markdownlint-cli2": "^0.25.0",
+    "prettier": "^3.9.6",
+    "typescript": "^5.9.0"
+  }
+}
