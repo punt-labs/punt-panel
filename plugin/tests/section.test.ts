@@ -12,6 +12,19 @@ test('a tool cannot flood the panel or break its lines', () => {
   expect(admitted.summary.text).toBe('a b')
 })
 
+test('control characters are removed from everything a tool sends', () => {
+  const dirty = 'a\u001B\u0007\u200E\u2028b'
+  const rows = [{ left: { text: dirty }, right: { text: dirty } }]
+  const admitted = admit({ id: 'x', title: dirty, summary: { text: dirty }, rows })
+  const [row] = admitted.rows
+  expect([admitted.title, admitted.summary.text, row?.left.text, row?.right?.text]).toEqual([
+    'a b',
+    'a b',
+    'a b',
+    'a b',
+  ])
+})
+
 test('the panel sets the order, whatever order tools arrive in', () => {
   const ids = inOrder([
     section('zed', ''),

@@ -18,7 +18,8 @@ const STATES: Record<McpServer['state'], { word: string; dot: PanelTone; rank: n
 /**
  * Gives servers the names a reader knows them by. A plugin's only server goes by
  * the plugin (`plugin:biff:tty` is `biff`); one of several goes by its own name,
- * with the plugin in front when two plugins use that name.
+ * with the plugin in front when another server uses that name. A server from no
+ * plugin then keeps its full name.
  */
 export function withShortNames<T extends { name: string }>(servers: readonly T[]): T[] {
   const parsed = servers.map(one => {
@@ -36,7 +37,9 @@ export function withShortNames<T extends { name: string }>(servers: readonly T[]
   return short.map(({ one, plugin, name }) => {
     const isTaken = short.filter(other => other.name === name).length > 1
 
-    return { ...one, name: isTaken && plugin ? `${plugin}:${name}` : name }
+    if (!isTaken) return { ...one, name }
+
+    return { ...one, name: plugin ? `${plugin}:${name}` : one.name }
   })
 }
 

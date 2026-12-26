@@ -8,10 +8,10 @@ import type { Mailbox } from './wire'
 const SERVER = 'plugin:biff:tty'
 const POLL_MS = 2000
 const SESSIONS_MS = 60_000
-const SESSIONS_RETRY_MS = 10_000
 
 const status = new BiffStatus()
-const backoff = new Backoff()
+const mailboxBackoff = new Backoff()
+const sessionsBackoff = new Backoff()
 let sent = ''
 
 /** Sends the section when it changed. */
@@ -41,10 +41,10 @@ async function pollMailbox($: EngineInterface): Promise<void> {
   let wait = POLL_MS
   try {
     status.hearMailbox(await readMailbox($))
-    backoff.reset()
+    mailboxBackoff.reset()
   } catch {
     status.hearMailbox(undefined)
-    wait = backoff.next()
+    wait = mailboxBackoff.next()
   }
   await show($)
   $.clock.after(wait, () => {
@@ -60,9 +60,10 @@ async function pollSessions($: EngineInterface): Promise<void> {
     const who = await $.process.run(['biff', '--json', 'who'])
     const sessions = parseSessions(who.stdout)
     status.hearSessions(sessions, new Date(await $.clock.now()), asOf)
+    sessionsBackoff.reset()
   } catch {
     status.loseSessions()
-    wait = SESSIONS_RETRY_MS
+    wait = sessionsBackoff.next()
   }
   await show($)
   $.clock.after(wait, () => {

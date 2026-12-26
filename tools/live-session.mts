@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 
-import { BUILD, CLAUDE, ROOT, mustPass, run } from './project.mts'
+import { BUILD, CLAUDE, ROOT, TMUX, mustPass, run } from './project.mts'
 
 /** Never sent anywhere useful: it only gets a session past the sign-in screen. */
 const KEY = 'no-such-key'
@@ -58,6 +58,7 @@ export class DisposableHome {
 export class LiveSession {
   readonly #socket = `punt-panel-${process.pid}`
   readonly #home: DisposableHome
+  #isRunning = false
 
   constructor(home: DisposableHome) {
     this.#home = home
@@ -65,7 +66,11 @@ export class LiveSession {
 
   start(columns: number, args: readonly string[] = []): void {
     const size = ['-x', String(columns), '-y', '45']
-    this.#tmux('-f', '/dev/null', 'new-session', '-d', ...size, '-c', ROOT, CLAUDE, ...args)
+    // A session that ends early stays on screen, so a failure can show why.
+    const keep = ['set-option', '-g', 'remain-on-exit', 'on', ';']
+    const open = ['new-session', '-d', ...size, '-c', ROOT, CLAUDE, ...args]
+    this.#tmux('-f', '/dev/null', 'start-server', ';', ...keep, ...open)
+    this.#isRunning = true
   }
 
   screen(): string {
@@ -102,11 +107,12 @@ export class LiveSession {
   }
 
   stop(): void {
-    this.#tmux('kill-server')
+    if (this.#isRunning) this.#tmux('kill-server')
+    this.#isRunning = false
   }
 
   #tmux(...args: string[]): string {
-    const done = spawnSync('tmux', ['-L', this.#socket, ...args], {
+    const done = spawnSync(TMUX, ['-L', this.#socket, ...args], {
       env: this.#home.environment,
       encoding: 'utf8',
     })

@@ -54,6 +54,10 @@ export class Store {
   isWritable = true
   /** While set, reads and writes of this key wait. */
   held: { key: string; until: Promise<void> } | undefined
+  /** Runs once, after the next versioned read. */
+  afterRead: (() => void) | undefined
+  /** How many writes were tried. */
+  writes = 0
 
   constructor(on: On, start: Record<string, unknown> = {}) {
     for (const [key, value] of Object.entries(start)) this.write(key, value)
@@ -62,9 +66,15 @@ export class Store {
       if (!this.isReadable) throw new Error('store busy')
       const value = this.entries.get(e.key)
 
-      return e.isVersioned ? { value, version: this.versions.get(e.key) ?? 0 } : { value }
+      const version = this.versions.get(e.key) ?? 0
+      if (!e.isVersioned) return { value }
+      this.afterRead?.()
+      this.afterRead = undefined
+
+      return { value, version }
     })
     on('store.set', async (_, e) => {
+      this.writes += 1
       if (this.held?.key === e.key) await this.held.until
       if (!this.isWritable) throw new Error('disk full')
       const version = this.versions.get(e.key) ?? 0
@@ -85,6 +95,20 @@ export class Store {
   }
 }
 
+/** Holds up this key's reads and writes until the function returned is called. */
+export function hold(store: Store, key: string): () => void {
+  let release = (): void => undefined
+  const until = new Promise<void>(done => {
+    release = done
+  })
+  store.held = { key, until }
+
+  return () => {
+    store.held = undefined
+    release()
+  }
+}
+
 /** Claude Code with room for one pane. `isAsked` says whether an open is placed. */
 export class Host {
   isOpen = false
@@ -93,6 +117,12 @@ export class Host {
   failures = 0
   branch: string | undefined = 'main'
   gitExit = 0
+  isPlaceKnown = true
+  /** While set, opening the sidebar waits for it. */
+  opening: Promise<void> | undefined
+  /** How many times adding `/panel` fails. */
+  commandFailures = 0
+  readonly logs: string[] = []
   cwd = '/home/me/work'
   readonly seen: string[] = []
   readonly toasts: string[] = []
@@ -109,12 +139,28 @@ export class Host {
 
       return { value: undefined }
     })
-    on('command.register', () => ({ value: { command: 'panel' } }))
+    on('ui.log', (_, e) => {
+      this.logs.push(e.text)
+
+      return { value: undefined }
+    })
+    on('command.register', () => {
+      if (this.commandFailures > 0) {
+        this.commandFailures -= 1
+        throw new Error('name taken')
+      }
+
+      return { value: { command: 'panel' } }
+    })
     on('session.start', (_, e) => ({ cwd: e.cwd }))
     on('session.measure', (_, e) => ({ changed: e.changed }))
     on('classic.SessionStart', () => ({}))
     on('classic.UserPromptSubmit', () => ({}))
-    on('session.cwd', () => ({ value: this.cwd }))
+    on('session.cwd', () => {
+      if (!this.isPlaceKnown) throw new Error('host busy')
+
+      return { value: this.cwd }
+    })
     on('session.usage', () => ({ value: { startedAt: 0, context: { window: 1 }, rateLimits: [] } }))
     on('process.run', () => {
       if (this.branch === undefined) throw new Error('git is not installed')
@@ -142,7 +188,8 @@ export class Host {
 
       return { value: this.isOpen ? [pane] : [] }
     })
-    on('ui.open', () => {
+    on('ui.open', async () => {
+      await this.opening
       this.isOpen = true
       this.isPlaced = this.isAsked
       this.seen.push('open')

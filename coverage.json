@@ -1,17 +1,5 @@
 {
-  "plugin": {
-    "statements": 98.78,
-    "branches": 99.02,
-    "functions": 98.61
-  },
-  "providers/biff": {
-    "statements": 100,
-    "branches": 100,
-    "functions": 100
-  },
-  "providers/lux": {
-    "statements": 100,
-    "branches": 100,
-    "functions": 100
-  }
+  "plugin": { "statements": 5, "branches": 2, "functions": 2 },
+  "providers/biff": { "statements": 0, "branches": 0, "functions": 0 },
+  "providers/lux": { "statements": 0, "branches": 0, "functions": 0 }
 }

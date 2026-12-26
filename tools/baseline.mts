@@ -1,23 +1,24 @@
 import { z } from 'zod'
 
-const percent = z.number().positive().max(100)
-const floor = z.strictObject({ statements: percent, branches: percent, functions: percent })
+const count = z.number().int().nonnegative()
+const gaps = z.strictObject({ statements: count, branches: count, functions: count })
 
-export type Floor = z.infer<typeof floor>
+/** How much of a mod no test runs. A count, so that new tested code cannot hide a loss. */
+export type Gaps = z.infer<typeof gaps>
 
-/** The least coverage each mod may have, from `coverage.json`. */
-export const baseline = z.record(z.string(), floor)
+/** The gaps each mod is known to have, from `coverage.json`. */
+export const baseline = z.record(z.string(), gaps)
 
 const KINDS = ['statements', 'branches', 'functions'] as const
 
-/** What is wrong with a mod's coverage. A gain must be recorded, so it cannot be lost. */
-export function problems(measured: Floor, least: Floor | undefined): string[] {
-  if (!least) return ['no baseline in coverage.json']
+/** What changed in a mod's gaps. Fewer must be recorded too, so the gain cannot be lost. */
+export function problems(measured: Gaps, known: Gaps | undefined): string[] {
+  if (!known) return ['no baseline in coverage.json']
 
   return KINDS.flatMap(kind => {
-    const [now, before] = [measured[kind], least[kind]]
-    if (now < before) return [`${kind} fell from ${before}% to ${now}%`]
+    const [now, before] = [measured[kind], known[kind]]
+    if (now > before) return [`${now} ${kind} never run, up from ${before}`]
 
-    return now > before ? [`${kind} rose to ${now}%: raise ${before} in coverage.json`] : []
+    return now < before ? [`only ${now} ${kind} never run: lower ${before} in coverage.json`] : []
   })
 }

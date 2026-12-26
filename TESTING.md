@@ -6,7 +6,7 @@ Claude Code version come from the Nix shell, so both get the same results.
 | Command | What it proves | Where |
 | --- | --- | --- |
 | `make test` | Each mod works in the real engine, with a fake terminal, store and tools | `plugin/tests`, `providers/*/tests` |
-| `make coverage` | No code lost its tests | `coverage.json` holds the least allowed |
+| `make coverage` | Tests still run all the code they ran before | `coverage.json` counts the known gaps |
 | `make test-live` | The mods install and work in a real session: bar, sidebar, clicks, resizing, restarts | `tools/installed.mts` |
 | `make lint` | Type-aware rules, size limits, and that no source file is left out | `eslint.config.mts`, `tools/inventory.mts` |
 | `make typecheck` | Mods, tests and tools, against the engine's own types | `tsconfig.json`, `tools/tsconfig.json` |
@@ -32,8 +32,10 @@ the order.
 ## Coverage
 
 The test kit cannot measure coverage, so `make coverage` copies each mod, adds
-counters and runs its tests on the copy. Lower coverage fails the check. So does
-higher, until `coverage.json` records it. A page per file is written to
+counters and runs its tests on the copy. A new gap fails the check. So does a
+closed one, until `coverage.json` records it. Raising a number there is a choice
+for the reviewer. Code that runs is not proof that a test would notice it break,
+so break it once and see. A page per file is written to
 `.tmp/quality/report/index.html`.
 
 One path is not counted: a person clicking `✕`. The kit cannot act it out, so

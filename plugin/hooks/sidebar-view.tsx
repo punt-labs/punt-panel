@@ -31,6 +31,8 @@ export class SidebarView {
 
   draw({ facts, sections, folded, height }: SidebarModel): RenderElement {
     const { Box, Text } = this.#ui
+    const { folder, branch } = facts
+    const place = branch ? `${folder}:${branch}` : folder
 
     return (
       <Box flexDirection="column" height={height} paddingLeft={2} paddingRight={2}>
@@ -44,7 +46,7 @@ export class SidebarView {
           {sections.map(section => this.#section(section, folded.includes(section.id)))}
         </Box>
         <Box flexShrink={0} paddingTop={1}>
-          <Text color={COLORS.muted}>{fitPath(facts.place, this.#width)}</Text>
+          <Text color={COLORS.muted}>{fitPath(place, this.#width)}</Text>
         </Box>
       </Box>
     )

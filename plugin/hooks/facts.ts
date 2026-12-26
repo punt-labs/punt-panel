@@ -5,9 +5,11 @@ import type { PanelFacts } from '../types'
 
 const facts = atom(
   { plugin: 'punt-panel', key: 'facts' } as const,
-  { title: '', place: '' },
-  { shape: 'facts-1' },
+  { title: '', folder: '', branch: '' },
+  { shape: 'facts-2' },
 )
+
+let isPlaceLost = false
 
 /** The parts of Claude Code's usage report that the panel shows. */
 type Usage = {
@@ -33,19 +35,30 @@ export async function refreshUsage($: EngineInterface): Promise<void> {
   await setUsage($, await $.session.usage())
 }
 
-/** Reads the folder and branch shown at the foot of the sidebar. */
+/** Reads the folder and branch. If it cannot, keeps the last ones until the next read. */
 export async function refreshPlace($: EngineInterface): Promise<void> {
+  try {
+    const place = await readPlace($)
+    await update($, facts, now => ({ ...now, ...place }))
+    isPlaceLost = false
+  } catch (error) {
+    if (!isPlaceLost) $.ui.log(`Cannot read the folder: ${String(error)}`, { to: 'debug' })
+    isPlaceLost = true
+  }
+}
+
+async function readPlace($: EngineInterface): Promise<Pick<PanelFacts, 'folder' | 'branch'>> {
   const cwd = await $.session.cwd()
   const home = await $.env.get('HOME')
-  const path = home && `${cwd}/`.startsWith(`${home}/`) ? `~${cwd.slice(home.length)}` : cwd
+  const folder = home && `${cwd}/`.startsWith(`${home}/`) ? `~${cwd.slice(home.length)}` : cwd
   const git = await $.process
     .run(['git', '-C', cwd, 'branch', '--show-current'])
     .catch(() => undefined)
-  const branch = git?.exitCode === 0 ? git.stdout.trim() : ''
-  await update($, facts, now => ({ ...now, place: branch ? `${path}:${branch}` : path }))
+
+  return { folder, branch: git?.exitCode === 0 ? git.stdout.trim() : '' }
 }
 
 /** The session's title, or else the name of its folder. */
-export function nameOf({ title, place }: PanelFacts): string {
-  return title || place.replace(/^.*\//, '').replace(/:.*$/, '') || 'Claude Code'
+export function nameOf({ title, folder }: PanelFacts): string {
+  return title || folder.slice(folder.lastIndexOf('/') + 1) || 'Claude Code'
 }

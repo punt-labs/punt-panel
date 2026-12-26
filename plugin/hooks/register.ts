@@ -1,5 +1,6 @@
 import type { EngineInterface, On, Register } from 'claude-code'
 
+import { Backoff } from './backoff'
 import { inBar } from './bar'
 import { BarView } from './bar-view'
 import { readFolded, toggleFold } from './choices'
@@ -18,6 +19,7 @@ import { SHAPE, everySection, panelOf, press } from './tools'
 import type { Edit } from './tools'
 
 const PLACE_MS = 5000
+const commandBackoff = new Backoff()
 
 /** Adds `$.panel` for every mod loaded after this one. */
 function addPanel(on: On): void {
@@ -47,14 +49,26 @@ function addPanel(on: On): void {
   })
 }
 
-/** Follows the session, and answers `/panel`. */
-function followSession(on: On): void {
-  on('session.start', async ($, e, next) => {
+/** Adds `/panel`, trying again until it can. The sidebar does not wait for it. */
+async function addCommand($: EngineInterface): Promise<void> {
+  try {
     await $.command.register({
       name: 'panel',
       description: 'Show or hide the Punt Labs sidebar',
       immediate: true,
     })
+  } catch {
+    if (commandBackoff.isFresh) $.ui.toast('Could not add /panel. Retrying.')
+    $.clock.after(commandBackoff.next(), () => {
+      void addCommand($)
+    })
+  }
+}
+
+/** Follows the session, and answers `/panel`. */
+function followSession(on: On): void {
+  on('session.start', async ($, e, next) => {
+    await addCommand($)
     // Each is read again later: the place every 5 seconds, usage every turn.
     $.clock.every(PLACE_MS, () => {
       void refreshPlace($)

@@ -4,7 +4,7 @@ import { test } from 'node:test'
 import { problems } from '../baseline.mts'
 import { addHits, splitOutput } from '../hits.mts'
 
-const FULL = { statements: 100, branches: 100, functions: 100 }
+const NONE = { statements: 0, branches: 0, functions: 0 }
 const HERE = { start: { line: 1, column: 0 }, end: { line: 1, column: 1 } }
 
 function oneFile() {
@@ -35,11 +35,11 @@ void test('a hit that fits no counter stops the gate', () => {
   }
 })
 
-void test('a drop, an unrecorded gain and a missing baseline are all reported', () => {
-  assert.deepEqual(problems(FULL, FULL), [])
-  assert.deepEqual(problems({ ...FULL, branches: 90 }, FULL), ['branches fell from 100% to 90%'])
-  assert.deepEqual(problems(FULL, { ...FULL, functions: 95 }), [
-    'functions rose to 100%: raise 95 in coverage.json',
+void test('a new gap, an unrecorded gain and a missing baseline are all reported', () => {
+  assert.deepEqual(problems(NONE, NONE), [])
+  assert.deepEqual(problems({ ...NONE, branches: 2 }, NONE), ['2 branches never run, up from 0'])
+  assert.deepEqual(problems(NONE, { ...NONE, functions: 1 }), [
+    'only 0 functions never run: lower 1 in coverage.json',
   ])
-  assert.equal(problems(FULL, undefined).length, 1)
+  assert.equal(problems(NONE, undefined).length, 1)
 })

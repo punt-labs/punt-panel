@@ -160,65 +160,36 @@ for (const isOn of [true, false]) {
   })
 }
 
-/** Holds up this key's reads and writes until the function returned is called. */
-function hold(store: Store, key: string): () => void {
+test('the sidebar is opened once, however often the terminal changes meanwhile', async ($, on) => {
+  const clock = mock.clock(on)
+  new Store(on)
+  const host = new Host(on)
   let release = (): void => undefined
-  const until = new Promise<void>(done => {
+  host.opening = new Promise(done => {
     release = done
   })
-  store.held = { key, until }
-
-  return () => {
-    store.held = undefined
-    release()
+  await $.session.start(START)
+  for (const columns of [170, 171, 172]) {
+    const ui = await $.ui.mount(at(columns))
+    await clock.advance(1)
+    await ui.unmount()
   }
-}
+  release()
+  await clock.advance(1)
+  expect(host.seen).toEqual(['open'])
+})
 
-test('showing or hiding while the saved choice is being read wins', async ($, on) => {
+test('without the command the saved choice still applies, and the command is retried', async ($, on) => {
   const clock = mock.clock(on)
-  const store = new Store(on, { sidebar: true })
+  new Store(on, { sidebar: true })
   const host = new Host(on)
-  const release = hold(store, 'sidebar')
-  const starting = $.session.start(START)
-  await clock.advance(1)
-  await $.command.run(typed('panel', 100))
-  release()
-  await starting
+  host.commandFailures = 3
   const ui = await $.ui.mount(at(170))
-  await clock.advance(1)
-  expect(host.seen).toEqual([])
-  expect(store.entries.get('sidebar')).toBe(false)
-  await ui.unmount()
-})
-
-test('a fold made while the saved ones are being read wins', { plugins: [tool] }, async ($, on) => {
-  const clock = mock.clock(on)
-  const store = new Store(on, { folded: ['lux'] })
-  new Host(on)
-  await $.command.run(typed('fill', 170))
-  const ui = await $.ui.mount(PANE)
-  const release = hold(store, 'folded')
-  const starting = $.session.start(START)
-  await clock.advance(1)
-  await ui.press({ key: 'fold:biff' })
-  release()
-  await starting
-  await clock.advance(1)
-  expect(store.entries.get('folded')).toEqual(['lux', 'biff'])
-  expect(await ui.find({ type: 'Text', text: /▶ Biff/ })).toBeDefined()
-  await ui.unmount()
-})
-
-test('a choice changed while it is being saved is saved again', async ($, on) => {
-  const clock = mock.clock(on)
-  const store = new Store(on, { sidebar: true })
-  new Host(on)
   await $.session.start(START)
   await clock.advance(1)
-  const release = hold(store, 'sidebar')
-  await $.command.run(typed('panel', 100))
-  await $.command.run(typed('panel', 100))
-  release()
-  await clock.advance(1)
-  expect(store.entries.get('sidebar')).toBe(true)
+  expect(host.seen).toEqual(['open'])
+  await clock.advance(10_000)
+  expect(host.commandFailures).toBe(0)
+  expect(host.toasts).toEqual(['Could not add /panel. Retrying.'])
+  await ui.unmount()
 })

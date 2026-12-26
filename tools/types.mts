@@ -22,10 +22,10 @@ function isCurrent(): boolean {
 
 if (!isCurrent()) {
   const home = new DisposableHome()
-  await home.prepare()
   const session = new LiveSession(home)
-  session.start(120, ['--plugin-dir', 'plugin'])
   try {
+    await home.prepare()
+    session.start(120, ['--plugin-dir', 'plugin'])
     await session.until('Claude Code writes its types', isCurrent)
   } finally {
     session.stop()

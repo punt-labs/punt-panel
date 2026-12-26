@@ -54,8 +54,8 @@ matches its wording, spacing and colors.
    move to a new version, change `nix/claude-code.json`.
 2. **The engine's type files are not committed.** They are 1.3 MB and belong to
    one version. `make types` has the pinned Claude Code write them.
-3. **Coverage may not fall,** and a gain must be recorded, so it cannot be lost
-   later. See [TESTING.md](TESTING.md).
+3. **Coverage gaps are counted in `coverage.json`.** The check fails when the
+   count changes either way, so a loss is seen and a gain is kept. See [TESTING.md](TESTING.md).
 
 ## Differences from OpenCode
 

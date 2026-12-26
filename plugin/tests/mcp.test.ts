@@ -27,6 +27,10 @@ test('two plugins with a server of one name are told apart', () => {
   ])
 })
 
+test('a server that shares its short name with another keeps its full one', () => {
+  expect(shortNames(['claude.ai Linear', 'Linear'])).toEqual(['claude.ai Linear', 'Linear'])
+})
+
 test('the MCP section counts and words servers as OpenCode does', () => {
   const section = mcpSection([
     { name: 'a', state: 'connected' },

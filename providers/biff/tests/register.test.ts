@@ -73,7 +73,7 @@ test('a section the panel had no room for is sent again', async ($, on) => {
 
 test('without a home folder Biff is unavailable', async ($, on) => {
   const clock = mock.clock(on)
-  const panel = new FakePanel(on, {})
+  const panel = new FakePanel(on, false)
   const paths: string[] = []
   on('session.id', () => ({ value: 'abc' }))
   on('process.run', () => printed('[]'))
@@ -111,6 +111,18 @@ test('the live setting wins when the session list arrives first', async ($, on) 
   biff.isFileThere = true
   await clock.advance(5000)
   expect(panel.lines).toContain('mesg off')
+})
+
+test('a failed session list is asked for again after half a second', async ($, on) => {
+  const clock = mock.clock(on)
+  const panel = new FakePanel(on)
+  const biff = new FakeBiff(on)
+  biff.isListed = false
+  await $.session.start(START)
+  await clock.advance(1)
+  biff.isListed = true
+  await clock.advance(500)
+  expect(panel.lines).toContain('1 session online')
 })
 
 test('without the biff command the count is left out', async ($, on) => {

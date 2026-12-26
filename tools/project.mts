@@ -1,13 +1,26 @@
 import { spawn } from 'node:child_process'
+import { readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
+
+import { z } from 'zod'
 
 export const ROOT = resolve(import.meta.dirname, '..')
 
-/** Every mod in this repo, as a folder from the root. */
-export const MODS = ['plugin', 'providers/biff', 'providers/lux'] as const
+const marketplace = z
+  .object({ plugins: z.array(z.object({ name: z.string(), source: z.string() })).min(1) })
+  .parse(JSON.parse(readFileSync(join(ROOT, '.claude-plugin/marketplace.json'), 'utf8')))
+
+/** The mods a person can install, by name. */
+export const PLUGINS = marketplace.plugins.map(plugin => plugin.name)
+
+/** The same mods, as folders from the root. */
+export const MODS = marketplace.plugins.map(plugin => plugin.source.replace(/^\.\//, ''))
 
 /** The Claude Code to check against: the pinned one inside `nix develop`. */
 export const CLAUDE = process.env['PUNT_PANEL_CLAUDE'] ?? 'claude'
+
+/** The terminal for live sessions, pinned the same way. */
+export const TMUX = process.env['PUNT_PANEL_TMUX'] ?? 'tmux'
 
 export const BUILD = join(ROOT, '.tmp', 'quality')
 

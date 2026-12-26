@@ -16,18 +16,19 @@ test('asked while it runs, it runs once more and never twice at once', async () 
   }
   await Promise.all([flight.run(task), flight.run(task), flight.run(task)])
   expect({ runs, most }).toEqual({ runs: 2, most: 1 })
+  await flight.run(task)
+  expect({ runs, most }).toEqual({ runs: 3, most: 1 })
 })
 
-test('a failure is passed on and does not block the next run', async () => {
+test('each caller learns how the run made for it ended', async () => {
   const flight = new SingleFlight()
-  let hasFailed = false
-  await flight.run(() => Promise.reject(new Error('disk full'))).catch(() => (hasFailed = true))
-  expect(hasFailed).toBe(true)
-  let hasRun = false
-  await flight.run(() => {
-    hasRun = true
+  let runs = 0
+  const task = () => {
+    runs += 1
 
-    return Promise.resolve()
-  })
-  expect(hasRun).toBe(true)
+    return runs === 1 ? Promise.reject(new Error('disk full')) : Promise.resolve()
+  }
+  const ends = await Promise.allSettled([flight.run(task), flight.run(task)])
+  expect(ends.map(end => end.status)).toEqual(['rejected', 'fulfilled'])
+  expect(runs).toBe(2)
 })

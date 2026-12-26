@@ -72,7 +72,9 @@ export type PanelUnsaved = { sidebar?: boolean; folds: Record<string, boolean> }
 /** What the panel itself reads from Claude Code. */
 export type PanelFacts = {
   title: string
-  place: string
+  folder: string
+  /** Empty outside Git. */
+  branch: string
   tokens?: number | undefined
   percent?: number | undefined
   usd?: number | undefined

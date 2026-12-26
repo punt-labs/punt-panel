@@ -12,9 +12,39 @@ function connect(on: On, names: readonly string[]): void {
 }
 
 test('the heading is the title, or the folder, or the program', () => {
-  expect(nameOf({ title: 'Fix login', place: '~/work:main' })).toBe('Fix login')
-  expect(nameOf({ title: '', place: '~/work:main' })).toBe('work')
-  expect(nameOf({ title: '', place: '' })).toBe('Claude Code')
+  expect(nameOf({ title: 'Fix login', folder: '~/work', branch: 'main' })).toBe('Fix login')
+  expect(nameOf({ title: '', folder: '~/work', branch: 'feat/sidebar' })).toBe('work')
+  expect(nameOf({ title: '', folder: '~/a:b', branch: '' })).toBe('a:b')
+  expect(nameOf({ title: '', folder: '', branch: '' })).toBe('Claude Code')
+})
+
+test('a branch with a slash shows at the foot, not in the heading', async ($, on) => {
+  mock.clock(on)
+  new Store(on)
+  const host = new Host(on)
+  host.branch = 'feat/sidebar'
+  await $.session.start(START)
+  const ui = await $.ui.mount(PANE)
+  expect(await ui.find({ type: 'Text', text: /^work$/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: '~/work:feat/sidebar' })).toBeDefined()
+  await ui.unmount()
+})
+
+test('a folder that cannot be read keeps the last one, and is logged once', async ($, on) => {
+  const clock = mock.clock(on)
+  new Store(on)
+  const host = new Host(on)
+  await $.session.start(START)
+  host.isPlaceKnown = false
+  await clock.advance(20_000)
+  expect(host.logs.length).toBe(1)
+  const ui = await $.ui.mount(PANE)
+  expect(await ui.find({ type: 'Text', text: '~/work:main' })).toBeDefined()
+  host.isPlaceKnown = true
+  host.cwd = '/home/me/other'
+  await clock.advance(5000)
+  expect(await ui.find({ type: 'Text', text: '~/other:main' })).toBeDefined()
+  await ui.unmount()
 })
 
 test('the title follows the session', async ($, on) => {

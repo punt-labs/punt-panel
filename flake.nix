@@ -23,6 +23,7 @@
             packages = with pkgs; [ gh git gnumake nodejs_24 tmux ];
             # Not on PATH as `claude`: the one you work in stays your own.
             PUNT_PANEL_CLAUDE = "${claude}/bin/claude";
+            PUNT_PANEL_TMUX = "${pkgs.tmux}/bin/tmux";
           };
           apps = lib.genAttrs [
             "check" "coverage" "format" "lint" "test" "test-live" "typecheck"

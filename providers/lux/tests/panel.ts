@@ -17,8 +17,8 @@ export class FakePanel {
   refusals = 0
   isFull = false
 
-  constructor(on: On, env: Record<string, string> = { HOME: '/home/me' }) {
-    mock.env(on, env)
+  constructor(on: On, hasHome = true) {
+    mock.env(on, hasHome ? { HOME: '/home/me' } : {})
     on('session.start', (_, e) => ({ cwd: e.cwd }))
     on('engine.create', async (_, e, next) => ({
       ...(await next(e)),

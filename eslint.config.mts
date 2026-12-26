@@ -7,7 +7,8 @@ import tseslint from 'typescript-eslint'
 /**
  * The panel's modules, inner ones first. A module may import only from the
  * groups before its own, so drawing and logic never depend on the hooks, and
- * no import cycle can form. `make lint` fails on a module that is not listed.
+ * no import cycle can form. `make lint` fails on a module that is not listed, and
+ * on an import spelled in a way this rule cannot see.
  */
 export const LAYERS = [
   ['theme', 'text', 'backoff', 'single-flight'],

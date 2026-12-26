@@ -3,20 +3,22 @@ import { readFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 
 import { ESLint } from 'eslint'
+import ts from 'typescript'
+import { z } from 'zod'
 
 import { LAYERS } from '../eslint.config.mts'
 import { MODS, ROOT, mustPass, run } from './project.mts'
 
-/** Copied into each mod because a mod is installed alone. The panel's is the original. */
-const COPIES = [
-  ['plugin/hooks/backoff.ts', 'providers/biff/hooks/backoff.ts', 'providers/lux/hooks/backoff.ts'],
-  [
-    'plugin/tests/backoff.test.ts',
-    'providers/biff/tests/backoff.test.ts',
-    'providers/lux/tests/backoff.test.ts',
-  ],
-  ['providers/biff/tests/panel.ts', 'providers/lux/tests/panel.ts'],
-]
+/** The files each mod writes for itself. Any other name that two mods share is a copy. */
+const OWN = /^(types\/index\.d\.ts|hooks\/register\.ts|tests\/register\.test\.ts)$/
+
+/** Where a mod's code may be. Coverage and the layers count only `hooks/`. */
+const PLACES = /^(hooks\/[^/]+\.tsx?|tests\/[^/]+\.tsx?|types\/index\.d\.ts)$/
+
+/** How a mod's hooks may spell an import. LAYERS and the copies rely on it. */
+const IMPORTS = /^(claude-code|punt-panel|\.\/[a-z-]+|\.\.\/types)$/
+
+const byName = (a: string, b: string): number => a.localeCompare(b)
 
 async function lines(command: string, args: readonly string[]): Promise<string[]> {
   return mustPass(command, await run(command, args))
@@ -26,7 +28,9 @@ async function lines(command: string, args: readonly string[]): Promise<string[]
 
 const listed = await lines('git', ['ls-files', '--cached', '--others', '--exclude-standard'])
 const deleted = new Set(await lines('git', ['ls-files', '--deleted']))
-const code = listed.filter(file => /\.[cm]?[jt]sx?$/.test(file) && !deleted.has(file)).toSorted()
+const code = listed
+  .filter(file => /\.[cm]?[jt]sx?$/.test(file) && !deleted.has(file))
+  .toSorted(byName)
 assert.ok(code.length > 0, 'No source files found')
 
 // Every source file is type-checked.
@@ -44,28 +48,61 @@ assert.deepEqual(
 )
 
 // Every source file is linted, with the rules that need types.
+const isError = z.tuple([z.literal(2)], z.unknown())
+const lintConfig = z.object({
+  rules: z.object({
+    '@typescript-eslint/no-floating-promises': isError,
+    '@typescript-eslint/no-unsafe-assignment': isError,
+    '@typescript-eslint/strict-boolean-expressions': isError,
+  }),
+})
 const eslint = new ESLint({ cwd: ROOT })
 for (const file of code) {
-  const config: unknown = await eslint.calculateConfigForFile(join(ROOT, file))
-  assert.match(JSON.stringify(config ?? {}), /no-floating-promises/, `Not linted: ${file}`)
+  const config = lintConfig.safeParse(await eslint.calculateConfigForFile(join(ROOT, file)))
+  assert.ok(config.success, `Not linted, or a rule that needs types is not an error: ${file}`)
 }
 
 // Every panel module has a layer, and every layer names a module.
 const modules = code.flatMap(file => /^plugin\/hooks\/(.+)\.tsx?$/.exec(file)?.[1] ?? [])
-assert.deepEqual(LAYERS.flat().toSorted(), modules.toSorted(), 'LAYERS in eslint.config.mts')
+assert.deepEqual(
+  LAYERS.flat().toSorted(byName),
+  modules.toSorted(byName),
+  'LAYERS in eslint.config.mts',
+)
 
-// Every mod has tests.
+// The marketplace lists every mod.
+const manifest = /^(.+)\/\.claude-plugin\/plugin\.json$/
+const mods = listed.flatMap(file => manifest.exec(file)?.[1] ?? [])
+assert.deepEqual(MODS.toSorted(byName), mods.toSorted(byName), 'Mods in marketplace.json')
+
+// Every mod has tests, keeps its code where the other checks look, and imports
+// in the one way that the layers can see.
+const originals = new Map<string, string>()
 for (const mod of MODS) {
+  const names = code.filter(file => file.startsWith(`${mod}/`)).map(file => relative(mod, file))
   assert.ok(
-    code.some(file => file.startsWith(`${mod}/tests/`)),
+    names.some(name => name.endsWith('.test.ts')),
     `No tests: ${mod}`,
   )
+  for (const name of names) {
+    const file = `${mod}/${name}`
+    assert.match(name, PLACES, `${file} is where no check looks`)
+    if (name.startsWith('hooks/')) checkImports(file)
+    if (!OWN.test(name)) checkCopy(file, name)
+  }
 }
 
-for (const [original = '', ...copies] of COPIES) {
-  for (const copy of copies) {
-    assert.equal(read(copy), read(original), `${copy} must be a copy of ${original}`)
+function checkImports(file: string): void {
+  for (const { fileName } of ts.preProcessFile(read(file)).importedFiles) {
+    assert.match(fileName, IMPORTS, `${file}: import it as ./name`)
   }
+}
+
+/** A mod is installed alone, so shared code is copied. The copies must not drift. */
+function checkCopy(file: string, name: string): void {
+  const original = originals.get(name) ?? file
+  originals.set(name, original)
+  assert.equal(read(file), read(original), `${file} must be a copy of ${original}`)
 }
 
 function read(file: string): string {

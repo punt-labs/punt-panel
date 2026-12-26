@@ -20,3 +20,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - Narrowing a wide terminal left the sidebar across the conversation instead of
   showing the bar.
+- Two quick presses on a heading count as two, and a choice made while the saved
+  one loads is kept.
+- An untitled session on a branch such as `feat/sidebar` is headed by its
+  folder's name.
+- A failed save is reported once, and a failure to add `/panel` no longer keeps
+  the saved choices from loading.

@@ -24,10 +24,11 @@ type Folds = Readonly<Record<string, boolean>>
 
 const saving = new SingleFlight()
 const backoff = new Backoff()
+let isRetrying = false
+let folding = Promise.resolve()
 let isKnown = false
 let sidebarChoices = 0
 let foldChoices = 0
-let latestRetry = 0
 
 /** False until the saved choice is read or a person makes one. */
 export function isChoiceKnown(): boolean {
@@ -45,17 +46,26 @@ export function readFolded($: EngineInterface): Promise<string[]> {
 }
 
 export async function chooseSidebar($: EngineInterface, value: boolean): Promise<void> {
-  sidebarChoices += 1
-  isKnown = true
   await update($, unsaved, now => ({ ...now, sidebar: value }))
+  // Counted once it can be read: a load that starts now must find it.
+  sidebarChoices += 1
   await update($, isWanted, () => value)
+  isKnown = true
   void save($)
 }
 
-export async function toggleFold($: EngineInterface, id: string): Promise<void> {
-  foldChoices += 1
+/** Folds or unfolds a section. One at a time, so that two quick presses are two. */
+export function toggleFold($: EngineInterface, id: string): Promise<void> {
+  const mine = folding.then(() => toggleOnce($, id))
+  folding = mine.catch(() => undefined)
+
+  return mine
+}
+
+async function toggleOnce($: EngineInterface, id: string): Promise<void> {
   const isFolded = !(await read($, folded)).includes(id)
   await update($, unsaved, now => ({ ...now, folds: { ...now.folds, [id]: isFolded } }))
+  foldChoices += 1
   await update($, folded, ids => withFolds(ids, { [id]: isFolded }))
   void save($)
 }
@@ -87,24 +97,27 @@ async function loadFolds($: EngineInterface): Promise<void> {
 }
 
 /** Saves what is unsaved, trying again until it lands. */
-async function save($: EngineInterface): Promise<void> {
-  try {
-    await saving.run(() => saveOnce($))
-    backoff.reset()
-  } catch {
-    retrySave($)
-  }
+function save($: EngineInterface): Promise<void> {
+  return saving.run(async () => {
+    try {
+      await saveOnce($)
+      backoff.reset()
+    } catch {
+      retrySave($)
+    }
+  })
 }
 
 function retrySave($: EngineInterface): void {
   if (backoff.isFresh) {
     $.ui.toast('Panel choice applied but not saved yet. A restart may undo it. Retrying.')
   }
-  latestRetry += 1
-  const mine = latestRetry
-  // Only the newest retry runs, or each new choice would add another chain.
+  // One retry waits at a time, or each new choice would add another chain.
+  if (isRetrying) return
+  isRetrying = true
   $.clock.after(backoff.next(), () => {
-    if (mine === latestRetry) void save($)
+    isRetrying = false
+    void save($)
   })
 }
 

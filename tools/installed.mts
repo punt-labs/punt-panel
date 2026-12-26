@@ -2,13 +2,12 @@ import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 
 import { DisposableHome, LiveSession } from './live-session.mts'
-import { CLAUDE, ROOT } from './project.mts'
+import { CLAUDE, PLUGINS, ROOT } from './project.mts'
 
 /**
  * Installs the mods as a person would, into an empty home folder, and uses the
  * panel in a real session: the bar, `/panel` both ways, and a restart.
  */
-const PLUGINS = ['punt-panel', 'punt-panel-biff', 'punt-panel-lux']
 const BAR = /Biff unavailable · Lux unavailable/
 const SIDEBAR = /Context[^]*▼ Biff[^]*▼ Lux/
 
@@ -31,11 +30,11 @@ async function check(name: string, isTrue: () => boolean): Promise<void> {
   console.log(`(pass) ${name}`)
 }
 
-await home.prepare()
-claude('marketplace', 'add', ROOT)
-for (const plugin of PLUGINS) claude('install', `${plugin}@punt-panel`)
-
 try {
+  await home.prepare()
+  claude('marketplace', 'add', ROOT)
+  for (const plugin of PLUGINS) claude('install', `${plugin}@punt-panel`)
+
   session.start(170)
   await check('a wide terminal shows the sidebar unasked', shows(SIDEBAR))
   await session.command('/panel')
