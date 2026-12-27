@@ -20,10 +20,11 @@ import tseslint from 'typescript-eslint'
  */
 export const LAYERS = [
   ['theme', 'text', 'backoff', 'single-flight'],
-  ['row', 'terminal', 'section'],
+  ['row', 'terminal', 'section', 'command'],
   ['bar', 'mcp', 'choices', 'facts'],
   ['bar-view', 'sidebar', 'tools'],
   ['sidebar-view'],
+  ['drawing'],
   ['register'],
 ]
 

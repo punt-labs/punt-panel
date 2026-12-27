@@ -4,7 +4,8 @@ A Claude Code mod that draws one sidebar for all Punt Labs tools. OpenCode's
 sidebar is the reference for look and behavior.
 
 - `plugin/` draws everything. Sizes and colors are in `hooks/theme.ts`, limits in
-  `hooks/section.ts`. `hooks/register.ts` only connects events to the rest.
+  `hooks/section.ts`. `hooks/register.ts` connects events to the rest, and
+  stores sections, which the engine allows nowhere else.
 - `providers/<tool>/` are separate mods that only send data and answer presses.
   They never draw and never learn which form is on screen. Each is installed
   alone, so shared code is copied; `make inventory` checks that the copies match.
