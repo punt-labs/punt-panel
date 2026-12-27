@@ -100,7 +100,9 @@ export class DisposableHome {
 
 /** A real host session on a terminal of its own. */
 export class LiveSession {
-  readonly #socket = `punt-panel-${process.pid}`
+  /** A new one for each start: the last server may still be closing its own. */
+  #socket = ''
+  #starts = 0
   readonly #home: DisposableHome
   #isRunning = false
 
@@ -109,6 +111,8 @@ export class LiveSession {
   }
 
   start(columns: number, args: readonly string[] = [], program = CLAUDE): void {
+    this.#starts += 1
+    this.#socket = `punt-panel-${process.pid}-${this.#starts}`
     const size = ['-x', String(columns), '-y', '45']
     // A session that ends early stays on screen, so a failure can show why.
     const keep = ['set-option', '-g', 'remain-on-exit', 'on', ';']

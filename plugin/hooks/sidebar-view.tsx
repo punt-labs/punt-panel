@@ -6,7 +6,7 @@ import type { Line } from './row'
 
 import { nameOf } from './facts'
 import { gutterOf, linesOf } from './row'
-import { fit, fitPath, widthOf } from './text'
+import { fit, fitPlace, widthOf } from './text'
 import { COLORS, TEXT_COLUMNS } from './theme'
 
 /** What the sidebar shows. */
@@ -35,7 +35,6 @@ export class SidebarView {
   draw({ facts, sections, folded, height }: SidebarModel): RenderElement {
     const { Box, Text } = this.#ui
     const { folder, branch } = facts
-    const place = branch ? `${folder}:${branch}` : folder
 
     return (
       <Box flexDirection="column" height={height} paddingLeft={2} paddingRight={2}>
@@ -49,7 +48,7 @@ export class SidebarView {
           {sections.map(section => this.#section(section, folded.includes(section.id)))}
         </Box>
         <Box flexShrink={0} paddingTop={1}>
-          <Text color={COLORS.muted}>{fitPath(place, this.#width)}</Text>
+          <Text color={COLORS.muted}>{fitPlace(folder, branch, this.#width)}</Text>
         </Box>
       </Box>
     )
