@@ -73,7 +73,7 @@ on('panel.press', { section: 'biff' }, async ($, e) => {
 })
 ```
 
-`rows` fill the sidebar. `summary` fills the bar and a folded heading. Always
+`rows` fill the sidebar; one with `isNested` is a name in a list under the row above. `summary` fills the bar and a folded heading. Always
 send both: a tool is never told which form is on screen. When the tool cannot
 reach its own service, call `$.panel.unavailable({ id, title })`; the next `put`
 ends it. The full contract is

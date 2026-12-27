@@ -13,7 +13,12 @@ const text = Type.Object({
   tone: Type.Optional(tone),
   bold: Type.Optional(Type.Boolean()),
 })
-const row = Type.Object({ left: text, right: Type.Optional(text), dot: Type.Optional(tone) })
+const row = Type.Object({
+  left: text,
+  right: Type.Optional(text),
+  dot: Type.Optional(tone),
+  isNested: Type.Optional(Type.Boolean()),
+})
 const section = Type.Object({
   id: Type.String(),
   title: Type.String(),
