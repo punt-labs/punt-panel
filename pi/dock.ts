@@ -86,10 +86,19 @@ export class Dock implements Widget {
           visible: ({ width }) => this.#wide(width) && this.#ownsLayout(),
         },
       ])
+      // Roll back a failed synchronous mount while the original is still known.
+      // A later failure cannot safely assume the layout still belongs to us.
+      let installed: Component
+      try {
+        screen.setLayoutRoot(layout)
+        installed = this.#read(screen)
+      } catch (error) {
+        screen.setLayoutRoot(original)
+        throw error
+      }
+      if (installed !== layout) throw new Error('Pi did not install the panel')
       this.#layout = layout
       this.#original = original
-      screen.setLayoutRoot(layout)
-      if (this.#read(screen) !== layout) throw new Error('Pi did not install the panel')
       this.#fallback = false
     } catch {
       this.#fallback = true

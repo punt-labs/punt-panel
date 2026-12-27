@@ -104,6 +104,27 @@ void test('a getter that breaks after mounting cannot leave both layouts visible
   assert.equal(host.notices.length, 1)
 })
 
+void test('a failed verification restores chat even if the reader stays broken', () => {
+  const screen = new Screen()
+  let reads = 0
+  let warnings = 0
+  const dock = new Dock(
+    screen,
+    samples,
+    () => {
+      warnings++
+    },
+    () => {
+      if (++reads > 1) throw new Error('cannot verify the layout')
+      return screen.chat
+    },
+  )
+  assert.equal(screen.root, screen.chat)
+  assert.equal(dock.render(144).length, 1)
+  dock.dispose()
+  assert.equal(warnings, 1)
+})
+
 void test('a refused mount explains the fallback once', () => {
   const host = new Session()
   host.screen.setLayoutRoot = () => undefined
