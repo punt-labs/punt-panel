@@ -24,7 +24,7 @@ const click = {
   ctrl: false,
 } as const
 
-void test('a heading toggles on left click only, and /panel switches layouts', async t => {
+void test('a heading toggles on left click only, and /punt-panel switches layouts', async t => {
   const home = mkdtempSync(join(tmpdir(), 'pi-click-'))
   const previous = process.env
   process.env = { ...previous, PI_CODING_AGENT_DIR: home }
@@ -33,8 +33,11 @@ void test('a heading toggles on left click only, and /panel switches layouts', a
     rmSync(home, { recursive: true, force: true })
   })
   const host = new Session()
-  const commands = new Map<string, () => Promise<void>>()
-  const registerCommand = (name: string, spec: { handler: () => Promise<void> }): void => {
+  const commands = new Map<string, (input: string) => Promise<void>>()
+  const registerCommand = (
+    name: string,
+    spec: { handler: (input: string) => Promise<void> },
+  ): void => {
     commands.set(name, spec.handler)
   }
   panel(Object.assign(host, { registerCommand }))
@@ -54,16 +57,16 @@ void test('a heading toggles on left click only, and /panel switches layouts', a
   await setImmediate()
   assert.match(text(), /▶ Biff \(2 unread\)/u)
   assert.doesNotMatch(text(), /pi:demo/u)
-  const toggle = commands.get('panel')
-  assert.ok(toggle)
-  await toggle()
+  const command = commands.get('punt-panel')
+  assert.ok(command)
+  await command('hide')
   assert.equal(host.widget?.render(144).length, 1)
-  await toggle()
+  await command('show')
   assert.deepEqual(host.widget.render(144), [])
   assert.match(text(), /▶ Biff/u)
   host.run('session_shutdown')
   assert.equal(pane.handleMouse(click), undefined)
-  await toggle()
+  await command('hide')
   await setImmediate()
 })
 

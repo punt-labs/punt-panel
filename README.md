@@ -20,7 +20,8 @@ Pi extensions are installed. Older extensions that do not report status show
 as unavailable, not as an empty mailbox or an empty display. The panel does
 not connect either service or change wake.
 
-Use `/panel` to switch between the sidebar and the one-line bar. Click a
+Use `/punt-panel show` for the sidebar and `/punt-panel hide` for the one-line
+bar. Run `/punt-panel` to check the saved choice without changing it. Click a
 heading marked `▼` or `▶` to fold or expand it. The panel remembers both
 choices across reloads and restarts. Resizing never changes the saved choice.
 

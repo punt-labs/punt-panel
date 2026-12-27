@@ -4,6 +4,7 @@ import type { PanelSection } from '../plugin/types'
 import type { Tool } from './context'
 import type { Screen, Widget } from './dock'
 
+import { COMMAND, requestIn, USAGE } from '../plugin/hooks/request'
 import { SIDEBAR_ABOVE } from '../plugin/hooks/theme'
 import { details } from './context'
 import { Dock, mounted } from './dock'
@@ -12,7 +13,7 @@ import { change } from './messages'
 import { listen } from './providers'
 import { visibility } from './visibility'
 
-const key = 'punt-panel'
+const key = COMMAND
 type View = Parameters<typeof details>[0] & {
   mode: string
   sessionManager: { getSessionId(): string }
@@ -26,7 +27,10 @@ type View = Parameters<typeof details>[0] & {
 export type Host = Pick<ExtensionAPI, 'events'> & {
   getAllTools?(): readonly Tool[]
   exec?: ExtensionAPI['exec']
-  registerCommand?(name: string, spec: { description: string; handler: () => Promise<void> }): void
+  registerCommand?(
+    name: string,
+    spec: { description: string; handler: (input: string) => Promise<void> },
+  ): void
   on(
     event: 'session_start' | 'session_shutdown' | 'agent_settled',
     callback: (event: unknown, ctx: View) => void,
@@ -43,21 +47,34 @@ class Place {
   notice(text: string): void {
     this.#ui.notify(text, 'info')
   }
-  async toggle(): Promise<void> {
-    await this.folds.choose(!this.folds.wanted)
+  async request(input: string): Promise<void> {
+    const wanted = requestIn(input)
+    const before = this.folds.known ? this.folds.wanted : undefined
+    if (wanted === undefined) {
+      const state = before === undefined ? 'unavailable' : this.#state(before)
+      this.notice(`Sidebar is ${state}. ${USAGE}`)
+      return
+    }
+    await this.folds.choose(wanted)
+    this.#describeChoice(wanted, before === wanted)
+  }
+  #state(wanted: boolean): string {
+    return wanted ? 'on' : 'off'
+  }
+  #describeChoice(wanted: boolean, repeated: boolean): void {
+    const answer = `Sidebar ${repeated ? 'is already ' : ''}${this.#state(wanted)}`
     if (!this.screen) {
-      const state = this.folds.wanted ? 'on' : 'off'
-      this.notice(`Sidebar ${state}. There are no sections to show yet.`)
-    } else if (!this.folds.wanted) {
-      this.notice('Sidebar off. Tools stay in the bar above the prompt. Run /panel to turn it on.')
-    } else if (this.screen.mode !== 'fullscreen') {
-      this.notice('Sidebar is on, but needs fullscreen. Choose fullscreen under /settings.')
-    } else if (this.screen.terminal.columns <= SIDEBAR_ABOVE) {
+      this.notice(`${answer}. There are no sections to show yet.`)
+    } else if (!wanted) {
       this.notice(
-        `Sidebar is on, and appears once the terminal is wider than ${SIDEBAR_ABOVE} columns.`,
+        `${answer}. Tools stay in the bar above the prompt. Run /${COMMAND} show to turn it on.`,
       )
+    } else if (this.screen.mode !== 'fullscreen') {
+      this.notice(`${answer}, but needs fullscreen. Choose fullscreen under /settings.`)
+    } else if (this.screen.terminal.columns <= SIDEBAR_ABOVE) {
+      this.notice(`${answer}. It appears once the terminal is wider than ${SIDEBAR_ABOVE} columns.`)
     } else {
-      this.notice('Sidebar on. It appears when there is room for all sections.')
+      this.notice(`${answer}. It appears when there is room for all sections.`)
     }
   }
   branch = ''
@@ -174,10 +191,10 @@ function subscribe(
 export default function panel(pi: Host, read = mounted): void {
   let stop: (() => void) | undefined
   let place: Place | undefined
-  pi.registerCommand?.('panel', {
-    description: 'Toggle the sidebar and single-line bar',
-    handler: async () => {
-      await place?.toggle()
+  pi.registerCommand?.(COMMAND, {
+    description: USAGE,
+    handler: async input => {
+      await place?.request(input)
     },
   })
   pi.on('session_start', (_event, ctx) => {
