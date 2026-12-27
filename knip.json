@@ -4,14 +4,22 @@
     "plugin/hooks/register.ts",
     "providers/*/hooks/register.ts",
     "{plugin,providers/*}/tests/*.test.ts",
+    "pi/tests/*.test.ts",
+    "pi/types/claude-code.d.ts",
     "tools/tests/*.test.mts",
     "tools/release.mts"
   ],
-  "project": ["{plugin,providers/*}/{hooks,tests,types}/**/*.{ts,tsx}", "tools/**/*.mts", "*.mts"],
+  "project": [
+    "{plugin,providers/*}/{hooks,tests,types}/**/*.{ts,tsx}",
+    "pi/**/*.{ts,mts}",
+    "tools/**/*.mts",
+    "*.mts"
+  ],
   "ignoreDependencies": ["claude-code"],
   "includeEntryExports": true,
   "ignoreIssues": {
     "**/hooks/register.ts": ["exports"],
-    "plugin/types/index.d.ts": ["types"]
+    "plugin/types/index.d.ts": ["types"],
+    "pi/types/claude-code.d.ts": ["types"]
   }
 }

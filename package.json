@@ -10,7 +10,7 @@
   },
   "scripts": {
     "types": "node tools/types.mts",
-    "typecheck": "tsc -p tsconfig.json && tsc -p tools/tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json && tsc -p tools/tsconfig.json && tsc -p pi/tsconfig.json",
     "lint": "eslint --max-warnings 0 .",
     "inventory": "node tools/inventory.mts",
     "unused": "knip --treat-config-hints-as-errors",
@@ -21,6 +21,7 @@
     "validate": "node tools/validate.mts",
     "test": "node tools/test.mts",
     "test:tools": "node --test tools/tests/*.test.mts",
+    "test:pi": "node --import jiti/register --test \"pi/tests/*.test.ts\"",
     "coverage": "node tools/coverage.mts",
     "test:installed": "node tools/installed.mts",
     "docs": "markdownlint-cli2 \"**/*.md\" \"#node_modules\" \"#.tmp\""

@@ -12,6 +12,8 @@ import unicorn from 'eslint-plugin-unicorn'
 import { defineConfig } from 'eslint/config'
 import tseslint from 'typescript-eslint'
 
+import { SHARED } from './pi/shared.mts'
+
 /**
  * The panel's modules, inner ones first. A module may import only from the
  * groups before its own, so drawing and logic never depend on the hooks, and
@@ -28,22 +30,30 @@ export const LAYERS = [
   ['register'],
 ]
 
-const layers: Linter.Config[] = LAYERS.map((modules, i) => ({
-  files: modules.map(name => `plugin/hooks/${name}.{ts,tsx}`),
-  rules: {
-    'no-restricted-imports': [
-      'error',
-      {
-        patterns: [
-          {
-            regex: String.raw`^\./(${LAYERS.slice(i).flat().join('|')})$`,
-            message: 'Import only from an inner layer. See LAYERS in eslint.config.mts.',
-          },
-        ],
-      },
-    ],
-  },
-}))
+const hooks = (names: readonly string[]): string[] =>
+  names.map(name => `plugin/hooks/${name}.{ts,tsx}`)
+
+/** Refuses an import that matches, and says why. */
+const refuse = (...patterns: { regex: string; message: string }[]): Linter.RulesRecord => ({
+  'no-restricted-imports': ['error', { patterns }],
+})
+
+const layers: Linter.Config[] = LAYERS.flatMap((modules, i) => {
+  const outer = {
+    regex: String.raw`^\./(${LAYERS.slice(i).flat().join('|')})$`,
+    message: 'Import only from an inner layer. See LAYERS in eslint.config.mts.',
+  }
+  const unshared = {
+    regex: String.raw`^(?!\.\./types$|\./(?:${SHARED.join('|')})$)`,
+    message: 'Pi runs this module too. See pi/shared.mts.',
+  }
+  const shared = modules.filter(name => SHARED.includes(name))
+
+  return [
+    { files: hooks(modules), rules: refuse(outer) },
+    ...(shared.length > 0 ? [{ files: hooks(shared), rules: refuse(outer, unshared) }] : []),
+  ]
+})
 
 /** How a file may export. */
 const EXPORTS = [
@@ -72,7 +82,7 @@ export default defineConfig(
       ...importX.flatConfigs.typescript.settings,
       'import-x/resolver-next': [
         createTypeScriptImportResolver({
-          project: ['tsconfig.json', 'tools/tsconfig.json'],
+          project: ['tsconfig.json', 'tools/tsconfig.json', 'pi/tsconfig.json'],
           noWarnOnMultipleProjects: true,
         }),
       ],
@@ -81,7 +91,7 @@ export default defineConfig(
     linterOptions: { noInlineConfig: true, reportUnusedDisableDirectives: 'error' },
     languageOptions: {
       parserOptions: {
-        project: ['./tsconfig.json', './tools/tsconfig.json'],
+        project: ['./tsconfig.json', './tools/tsconfig.json', './pi/tsconfig.json'],
         tsconfigRootDir: import.meta.dirname,
       },
     },
@@ -202,9 +212,13 @@ export default defineConfig(
     },
   },
   // Contracts add to interfaces the engine declares, which a type cannot do.
+  // Pi's stand-in for the engine declares them empty.
   {
     files: ['**/*.d.ts'],
-    rules: { '@typescript-eslint/consistent-type-definitions': 'off' },
+    rules: {
+      '@typescript-eslint/consistent-type-definitions': 'off',
+      '@typescript-eslint/no-empty-object-type': ['error', { allowInterfaces: 'always' }],
+    },
   },
   ...layers,
   {
@@ -224,6 +238,11 @@ export default defineConfig(
     files: ['tools/**'],
     rules: {
       'no-console': 'off',
+    },
+  },
+  {
+    files: ['tools/**', 'pi/tests/**'],
+    rules: {
       // Node declares `assert.equal` and its kin as type guards, so this would
       // report every assertion whose types already agree.
       '@typescript-eslint/no-unnecessary-condition': ['error', { checkTypePredicates: false }],

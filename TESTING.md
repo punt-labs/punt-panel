@@ -12,8 +12,9 @@ Claude Code version come from the Nix shell, so both get the same results.
 | `make inventory` | No source file is left out of these checks or switches one off, and every package is pinned | `tools/inventory.mts` |
 | `make unused` | No file, export or package is left over | `knip.json` |
 | `make spelling` | Code and docs are spelled correctly | `cspell.json` holds our own words |
-| `make typecheck` | Mods, tests and tools, against the engine's own types | `tsconfig.json`, `tools/tsconfig.json` |
+| `make typecheck` | Mods, tests and tools, against the engine's own types; Pi's code against a stand-in for them | `tsconfig.json`, `tools/tsconfig.json`, `pi/tsconfig.json` |
 | `make validate` | Claude Code accepts each mod | |
+| `make test-pi` | The modules shared with Pi load and work without Claude Code, in the loader Pi uses | `pi/tests` |
 | `make test-tools` | The coverage and release tools themselves | `tools/tests` |
 | `make workflows` | The GitHub workflows are valid, and not written in a way known to be unsafe | `.github/workflows`, `.github/zizmor.yml` |
 | `make secrets` | No commit, merges included, holds a key or password that Gitleaks recognizes | `.gitleaks.toml` |
@@ -57,7 +58,8 @@ history.
 They match Punt Labs' Python standard: 300 lines a file, 50 a function, 4
 parameters, 3 classes a file, complexity 10. No file can switch a rule off for
 itself. Panel modules import inward only; `LAYERS` in `eslint.config.mts` has
-the order.
+the order. The modules in `pi/shared.mts` may not import Claude Code at all, types
+included.
 
 ## Where the rules come from
 
@@ -68,7 +70,8 @@ publishing checks, since the mods are not npm packages, and their test-runner
 rules, since Claude Code's test kit is not one they know.
 
 When a package is added or updated, `.npmrc` has npm pick an exact version at
-least a week old. It never runs a package's own install scripts.
+least a week old. The only packages that may be named without a version are the
+ones Pi supplies, as peers, each pinned in `devDependencies` too. npm never runs a package's own install scripts.
 
 ## Coverage
 
