@@ -177,3 +177,9 @@ timeline.xctimeline
 # template.
 
 # Ignore any leftover local beads runtime state (tracker retired)
+
+# Per-machine files of tools enabled here
+.punt-labs/**/local
+
+# MCP servers a person adds for themselves
+.mcp.json

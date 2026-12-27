@@ -1,0 +1,4 @@
+title = "punt-panel"
+
+[extend]
+useDefault = true

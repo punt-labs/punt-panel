@@ -11,7 +11,29 @@ Claude Code version come from the Nix shell, so both get the same results.
 | `make lint` | Type-aware rules, size limits, and that no source file is left out | `eslint.config.mts`, `tools/inventory.mts` |
 | `make typecheck` | Mods, tests and tools, against the engine's own types | `tsconfig.json`, `tools/tsconfig.json` |
 | `make validate` | Claude Code accepts each mod | |
-| `make test-tools` | The coverage tool itself | `tools/tests` |
+| `make test-tools` | The coverage and release tools themselves | `tools/tests` |
+| `make workflows` | The GitHub workflows are valid | `.github/workflows` |
+| `make secrets` | No commit, merges included, holds a key or password that Gitleaks recognizes | `.gitleaks.toml` |
+| `make docs` | The Markdown is well formed | `.markdownlint.jsonc` |
+
+## When it runs
+
+| Workflow | When | What |
+| --- | --- | --- |
+| Lint, Tests, Docs | Every pull request and push to main | `make check` in parts, on Linux |
+| Nightly | Each night main has changed, or by hand | `make check` on Linux and macOS |
+| Release | A version tag | `make check` on Linux and macOS, then the GitHub release |
+
+A failure on main, in Release or in a Nightly of main is announced to the team
+through Biff, and the person who merged last fixes it. A run that is cancelled or
+runs out of time is announced only for Nightly.
+
+The slowest check on a pull request is Lint, at about a minute and a half. The
+limit is ten.
+
+A secret found by mistake goes in `.gitleaksignore` as `path:rule:line`, with a
+comment saying why it is not one. A `gitleaks:allow` comment has no effect. A real one is revoked first: it stays in the
+history.
 
 ## Writing tests
 

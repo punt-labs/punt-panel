@@ -1,3 +1,5 @@
 {
-  "ignores": ["node_modules/**", ".claude/**", ".venv/**", ".tmp/**"],
+  // Private files that tools write here are not ours to lint.
+  "gitignore": true,
+  "ignores": [".claude/**"],
 }

@@ -15,6 +15,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - A Nix and direnv development shell with a pinned Claude Code.
 - Type-aware linting, strict type checks, measured coverage and a check of the
   installed mods in a real session, all in `make check` and CI.
+- A scan for keys and passwords, before each commit and over the whole history.
+- Nightly checks on Linux and macOS, and GitHub releases made from version tags.
 
 ### Fixed
 

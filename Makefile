@@ -1,14 +1,16 @@
 NPM := npm run --silent
 
-.PHONY: help check check-plugins validate lint typecheck types test test-tools coverage \
+.PHONY: help check check-lint check-test secrets secrets-staged workflows release-notes validate lint typecheck types test test-tools coverage \
         test-live format format-check docs
 
 help: ## Show this help
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | sed 's/:.*## /: /'
 
-check: check-plugins docs test-live ## Run every gate that CI runs
+check: check-lint check-test docs secrets ## Run every gate that CI runs
 
-check-plugins: format-check lint typecheck validate test test-tools coverage ## Check the code
+check-lint: format-check lint typecheck validate workflows ## Check the code without running it
+
+check-test: test test-tools coverage test-live ## Run the code
 
 node_modules: package-lock.json
 	npm ci --ignore-scripts
@@ -35,7 +37,7 @@ validate: node_modules ## Check each mod as Claude Code will read it
 test: node_modules ## Run each mod's tests in the real engine
 	$(NPM) test
 
-test-tools: node_modules ## Test the coverage tool
+test-tools: node_modules ## Test the coverage and release tools
 	$(NPM) test:tools
 
 coverage: node_modules ## Measure coverage and compare it with coverage.json
@@ -43,6 +45,18 @@ coverage: node_modules ## Measure coverage and compare it with coverage.json
 
 test-live: node_modules ## Install the mods in an empty home and use them in a real session
 	$(NPM) test:installed
+
+workflows: ## Lint the GitHub workflows
+	actionlint
+
+secrets: ## Look for keys and passwords in every commit, merges included
+	gitleaks git --no-banner --redact --ignore-gitleaks-allow --log-opts='--full-history --all --diff-merges=first-parent' .
+
+secrets-staged: ## Look for them in the change about to be committed
+	gitleaks git --pre-commit --staged --no-banner --redact --ignore-gitleaks-allow .
+
+release-notes: node_modules ## Check that TAG may be released, and write its notes
+	node tools/release.mts "$$TAG"
 
 docs: node_modules ## Lint the markdown
 	$(NPM) docs

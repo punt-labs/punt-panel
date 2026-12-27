@@ -1,0 +1,7 @@
+#!/bin/sh
+# punt-panel's Nix shell copies this into Git's hooks folder, which every branch
+# shares. It runs the hook of the branch that is checked out.
+if [ -e .githooks/pre-commit ]; then
+  exec .githooks/pre-commit
+fi
+echo "punt-panel: this branch is older than the secret scan, so this commit was not scanned" >&2
