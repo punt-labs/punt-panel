@@ -56,6 +56,15 @@ matches its wording, spacing and colors.
    one version. `make types` has the pinned Claude Code write them.
 3. **Coverage gaps are counted in `coverage.json`.** The check fails when the
    count changes either way, so a loss is seen and a gain is kept. See [TESTING.md](TESTING.md).
+4. **macOS is checked nightly and before a release,** not on pull requests: its
+   runners cost ten times as much.
+5. **The mods keep one name everywhere,** without the `-dev` ending other Punt
+   Labs plugins use between releases. The Biff and Lux mods depend on
+   `punt-panel` by name, and people install from main, so a renamed one would
+   not be found. `punt repo audit` reports this.
+6. **There is no provenance level.** The mods are installed as source from Git;
+   no binary or installer is built. One that is added needs SLSA Build L1 or
+   higher.
 
 ## Differences from OpenCode
 

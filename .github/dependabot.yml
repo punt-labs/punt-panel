@@ -14,3 +14,6 @@ updates:
       # Its major version follows Node's, and flake.nix pins Node 24.
       - dependency-name: '@types/node'
         update-types: ['version-update:semver-major']
+      # typescript-eslint supports nothing newer yet.
+      - dependency-name: typescript
+        versions: ['>=6.1.0']
