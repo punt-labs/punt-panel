@@ -6,7 +6,7 @@ import { CLAUDE, PLUGINS, ROOT } from './project.mts'
 
 /**
  * Installs the mods as a person would, into an empty home folder, and uses the
- * panel in a real session: the bar, `/panel` both ways, and a restart.
+ * panel in a real session: the bar, `/punt-panel` both ways, and a restart.
  */
 const BAR = /Biff unavailable · Lux unavailable/
 const SIDEBAR = /Context[\s\S]*▼ Biff[\s\S]*▼ Lux/
@@ -37,14 +37,14 @@ try {
 
   session.start(170)
   await check('a wide terminal shows the sidebar unasked', shows(SIDEBAR))
-  await session.command('/panel')
-  await check('/panel hides it and the bar takes over', shows(BAR))
+  await session.command('/punt-panel hide')
+  await check('/punt-panel hide hides it and the bar takes over', shows(BAR))
   session.stop()
 
   session.start(170)
   await check('after a restart it is still hidden', shows(BAR))
-  await session.command('/panel')
-  await check('/panel shows it again', shows(SIDEBAR))
+  await session.command('/punt-panel show')
+  await check('/punt-panel show shows it again', shows(SIDEBAR))
   session.resize(100)
   await check('a narrow terminal gets the bar', shows(BAR))
   session.resize(170)
@@ -59,8 +59,8 @@ try {
 
   session.start(170)
   await check('after a restart it is hidden, because a person closed it', shows(BAR))
-  await session.command('/panel')
-  await check('/panel shows it once more', shows(/▼ Lux/))
+  await session.command('/punt-panel show')
+  await check('/punt-panel show shows it once more', shows(/▼ Lux/))
   session.stop()
 
   const right = { text: '2 unread' }

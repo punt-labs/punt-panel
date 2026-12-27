@@ -2,7 +2,7 @@ import type { On } from 'claude-code'
 
 import { expect, mock, test } from 'claude-code/testing'
 
-import { Host, PANE, START, Store, at, hold, typed } from './host'
+import { Host, PANE, START, Store, ask, at, hold, typed } from './host'
 import { tool } from './tool'
 
 const NOT_SAVED = 'Panel choice applied but not saved yet. A restart may undo it. Retrying.'
@@ -31,7 +31,7 @@ test('showing or hiding while the saved choice is being read wins', async ($, on
   const release = hold(store, 'sidebar')
   const starting = $.session.start(START)
   await clock.advance(1)
-  await $.command.run(typed('panel', 100))
+  await $.command.run(ask('hide', 100))
   release()
   await starting
   const ui = await $.ui.mount(at(170))
@@ -66,8 +66,8 @@ test('a choice changed while it is being saved is saved again', async ($, on) =>
   await $.session.start(START)
   await clock.advance(1)
   const release = hold(store, 'sidebar')
-  await $.command.run(typed('panel', 100))
-  await $.command.run(typed('panel', 100))
+  await $.command.run(ask('hide', 100))
+  await $.command.run(ask('show', 100))
   release()
   await clock.advance(1)
   expect(store.entries.get('sidebar')).toBe(true)
@@ -78,7 +78,7 @@ test('a choice made in the same instant as the load wins', async ($, on) => {
   const store = new Store(on, { sidebar: true })
   const host = new Host(on)
   const ui = await $.ui.mount(at(170))
-  await Promise.all([$.command.run(typed('panel', 100)), $.session.start(START)])
+  await Promise.all([$.command.run(ask('hide', 100)), $.session.start(START)])
   await clock.advance(60_000)
   expect(store.entries.get('sidebar')).toBe(false)
   expect(host.isOpen).toBe(false)
@@ -167,11 +167,11 @@ test('choices made during slow failing saves are reported once', async ($, on) =
   const host = new Host(on)
   await $.session.start(START)
   store.isWritable = false
-  await $.command.run(typed('panel', 100))
+  await $.command.run(ask('hide', 100))
   for (let i = 0; i < 3; i += 1) {
     const release = hold(store, 'sidebar')
     await clock.advance(31_000)
-    await $.command.run(typed('panel', 100))
+    await $.command.run(ask(i % 2 === 0 ? 'show' : 'hide', 100))
     release()
     await clock.advance(1)
   }
@@ -185,7 +185,7 @@ test('many choices do not make many retries', async ($, on) => {
   await $.session.start(START)
   store.isWritable = false
   for (let i = 0; i < 10; i += 1) {
-    await $.command.run(typed('panel', 100))
+    await $.command.run(ask(i % 2 === 0 ? 'hide' : 'show', 100))
     await clock.advance(1)
   }
   await clock.advance(60_000)

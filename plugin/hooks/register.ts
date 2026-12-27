@@ -5,15 +5,8 @@ import type { Edit } from './tools'
 import { addCommand } from './command'
 import { drawBar, drawSidebar } from './drawing'
 import { refreshPlace, refreshTitle, refreshUsage, setUsage } from './facts'
-import {
-  PANE,
-  closeByHand,
-  readDocked,
-  restore,
-  seePane,
-  seeTerminal,
-  togglePanel,
-} from './sidebar'
+import { COMMAND } from './request'
+import { PANE, closeByHand, readDocked, restore, runCommand, seePane, seeTerminal } from './sidebar'
 import { SHAPE, panelOf } from './tools'
 
 const PLACE_MS = 5000
@@ -49,7 +42,7 @@ function addPanel(on: On): void {
   })
 }
 
-/** Follows the session, and answers `/panel`. */
+/** Follows the session, and answers `/punt-panel`. */
 function followSession(on: On): void {
   on('session.start', async ($, e, next) => {
     await addCommand($)
@@ -70,8 +63,8 @@ function followSession(on: On): void {
     return next(e)
   })
 
-  on('command.run', { command: 'panel' }, async ($, e) => ({
-    text: await togglePanel($, e.presentation),
+  on('command.run', { command: COMMAND }, async ($, e) => ({
+    text: await runCommand($, e.args, e.presentation),
   }))
 }
 

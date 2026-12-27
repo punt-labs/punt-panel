@@ -1,9 +1,9 @@
 import { expect, mock, test } from 'claude-code/testing'
 
-import { Host, PANE, START, Store, at, typed } from './host'
+import { Host, PANE, START, Store, ask, at, typed } from './host'
 import { tool } from './tool'
 
-test('/panel shows a sidebar that Claude Code would not place unasked', async ($, on) => {
+test('/punt-panel show opens a sidebar that Claude Code would not place unasked', async ($, on) => {
   const clock = mock.clock(on)
   new Store(on)
   const host = new Host(on)
@@ -13,7 +13,7 @@ test('/panel shows a sidebar that Claude Code would not place unasked', async ($
   await clock.advance(1)
   expect(host.isPlaced).toBe(false)
   host.isAsked = true
-  expect((await $.command.run(typed('panel', 130))).text).toBe('Sidebar shown.')
+  expect((await $.command.run(ask('show', 130))).text).toBe('Sidebar shown.')
   await ui.unmount()
 })
 
@@ -33,16 +33,16 @@ test('a failed read of the saved choice is retried and never undoes "off"', asyn
   await ui.unmount()
 })
 
-test('/panel turns the sidebar off, and on again, where it cannot show', async ($, on) => {
+test('/punt-panel hides the sidebar, and shows it again, where it cannot show', async ($, on) => {
   const clock = mock.clock(on)
   const store = new Store(on, { sidebar: true })
   new Host(on)
   const ui = await $.ui.mount(at(100))
   await $.session.start(START)
-  await $.command.run(typed('panel', 100))
+  await $.command.run(ask('hide', 100))
   await clock.advance(1)
   expect(store.entries.get('sidebar')).toBe(false)
-  await $.command.run(typed('panel', 100))
+  await $.command.run(ask('show', 100))
   await clock.advance(1)
   expect(store.entries.get('sidebar')).toBe(true)
   await ui.unmount()
@@ -56,7 +56,7 @@ test('a reload while a save is failing keeps the choice, and saves it later', as
   await $.session.start(START)
   await clock.advance(1)
   store.isWritable = false
-  await $.command.run(typed('panel', 170))
+  await $.command.run(ask('hide', 170))
   expect(host.isOpen).toBe(false)
   await $.session.start(START)
   await clock.advance(1)
@@ -111,7 +111,7 @@ test('a choice made while saves fail says so once, and only the newest is saved'
   const host = new Host(on)
   await $.session.start(START)
   store.isWritable = false
-  for (let i = 0; i < 3; i += 1) await $.command.run(typed('panel', 100))
+  for (const word of ['hide', 'show', 'hide']) await $.command.run(ask(word, 100))
   await clock.advance(120_000)
   expect(host.toasts).toEqual([
     'Panel choice applied but not saved yet. A restart may undo it. Retrying.',
@@ -188,6 +188,6 @@ test('without the command the saved choice still applies, and the command is ret
   expect(host.seen).toEqual(['open'])
   await clock.advance(10_000)
   expect(host.commandFailures).toBe(0)
-  expect(host.toasts).toEqual(['Could not add /panel. Retrying.'])
+  expect(host.toasts).toEqual(['Could not add /punt-panel. Retrying.'])
   await ui.unmount()
 })

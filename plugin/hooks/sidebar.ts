@@ -6,6 +6,7 @@ import type { Size } from './terminal'
 
 import { Backoff } from './backoff'
 import { chooseSidebar, isChoiceKnown, loadChoices, readWanted } from './choices'
+import { COMMAND, USAGE, requestIn } from './request'
 import { Terminal, canShowSidebar } from './terminal'
 import { BACKGROUND, PANE_COLUMNS, SIDEBAR_ABOVE } from './theme'
 
@@ -117,18 +118,26 @@ export async function closeByHand($: EngineInterface): Promise<void> {
   await update($, isDocked, () => false)
 }
 
-/** Answers `/panel`: turns the sidebar on or off, and says what happened. */
-export async function togglePanel($: EngineInterface, size: Size): Promise<string> {
+/** Answers `/punt-panel show` and `hide`, and says what happened. */
+export async function runCommand($: EngineInterface, typed: string, size: Size): Promise<string> {
+  const isWanted = requestIn(typed)
+  const wasWanted = await readWanted($)
+  if (isWanted === undefined) return `Sidebar is ${wasWanted ? 'on' : 'off'}. ${USAGE}`
   const wasShown = await read($, isDocked)
-  const turnsOff = wasShown || (!canShowSidebar(size) && (await readWanted($)))
-  await chooseSidebar($, !turnsOff)
+  // Also when it is the same: the saved choice may not have been read yet.
+  await chooseSidebar($, isWanted)
   await settle($)
-  if (wasShown) return 'Sidebar hidden. Tools now show in the bar above the prompt.'
-  if (turnsOff) {
-    return 'Sidebar off. It will not appear when there is room. Run /panel to turn it on.'
-  }
+  if (!isWanted) return whatWasHidden(wasShown, wasWanted)
+  if (await read($, isDocked)) return wasShown ? 'Sidebar is already shown.' : 'Sidebar shown.'
 
-  return (await read($, isDocked)) ? 'Sidebar shown.' : whyNotShown(size)
+  return whyNotShown(size)
+}
+
+function whatWasHidden(wasShown: boolean, wasWanted: boolean): string {
+  if (wasShown) return 'Sidebar hidden. Tools now show in the bar above the prompt.'
+  if (!wasWanted) return 'Sidebar is already hidden.'
+
+  return `Sidebar off. It will not appear when there is room. Run /${COMMAND} show to turn it on.`
 }
 
 function whyNotShown(size: Size): string {

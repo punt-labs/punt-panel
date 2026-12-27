@@ -48,6 +48,13 @@ export const typed = (command: string, columns: number, isFullscreen = true) =>
     presentation: { isFullscreen, columns },
   }) as const
 
+/** `/punt-panel` typed by the person, with this after it. */
+export const ask = (args: string, columns: number, isFullscreen = true) =>
+  ({
+    ...typed('punt-panel', columns, isFullscreen),
+    args,
+  }) as const
+
 /** A saved-choice store that can fail, and that another session can write to. */
 export class Store {
   readonly entries = new Map<string, unknown>()
@@ -125,7 +132,7 @@ export class Host {
   isPlaceKnown = true
   /** While set, opening the sidebar waits for it. */
   opening: Promise<void> | undefined
-  /** How many times adding `/panel` fails. */
+  /** How many times adding `/punt-panel` fails. */
   commandFailures = 0
   readonly logs: string[] = []
   cwd = '/home/me/work'
@@ -160,7 +167,7 @@ export class Host {
         throw new Error('name taken')
       }
 
-      return { value: { command: 'panel' } }
+      return { value: { command: 'punt-panel' } }
     })
     on('session.start', (_, e) => ({ cwd: e.cwd }))
     on('session.measure', (_, e) => ({ changed: e.changed }))

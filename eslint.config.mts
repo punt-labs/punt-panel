@@ -21,7 +21,7 @@ import { SHARED } from './pi/shared.mts'
  * on an import spelled in a way this rule cannot see.
  */
 export const LAYERS = [
-  ['theme', 'text', 'backoff', 'single-flight', 'title'],
+  ['theme', 'text', 'backoff', 'single-flight', 'title', 'request'],
   ['row', 'terminal', 'section', 'command', 'saved-choices'],
   ['bar', 'mcp', 'choices', 'facts'],
   ['bar-view', 'sidebar', 'tools'],
