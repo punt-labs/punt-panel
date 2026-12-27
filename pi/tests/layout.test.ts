@@ -4,7 +4,14 @@ import { test } from 'node:test'
 import { stripVTControlCharacters as plain } from 'node:util'
 
 import panel from '../index'
+import { sidebar } from '../view'
 import { Session } from './fakes'
+
+void test('a folded section without a tone keeps its summary', () => {
+  const section = { id: 'demo', title: 'Demo', summary: { text: 'idle' }, rows: [] }
+  const layout = { metadata: undefined, folds: { has: () => true } }
+  assert.equal(plain(sidebar([section], 42, 3, layout)[1] ?? '').trim(), '▶ Demo (idle)')
+})
 
 void test('the same draft gets the full width back at 120 columns', () => {
   const host = new Session()
@@ -67,7 +74,7 @@ void test('a long nested name takes the lines it needs, and counts toward the he
   assert.ok(widget)
   screen.terminal.rows = 4
   const lines = screen.root.render(144).map(line => plain(line).trim())
-  assert.deepEqual(lines, ['', 'Lux', 'A name far too long for one line of', 'the sidebar'])
+  assert.deepEqual(lines, ['', '▼ Lux', 'A name far too long for one line of', 'the sidebar'])
   assert.deepEqual(widget.render(144), [])
   screen.terminal.rows = 3
   assert.equal(widget.render(144).length, 1)

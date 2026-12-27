@@ -1,4 +1,4 @@
-import { writeFileSync } from 'node:fs'
+import { existsSync, unlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
@@ -32,11 +32,11 @@ function fixture(home: DisposableHome, fallback: boolean): string {
 export default function sample(pi) {
   ${start}
   const send = (event) => {
-    for(const id of ['Lux','Biff']) {
-      const text = id==='Lux'?'2 scenes':'1 unread'
-      const section={id:id.toLowerCase(),title:id,summary:{text: text},rows:[{left:{text:id+' details'}}]}
-      pi.events.emit('punt-panel:section',{session:event.session,section})
-    }
+    const live = {session:event.session, connected:true}
+    pi.events.emit('punt-panel:lux',{...live, titles:['Board','Build results'], wake:'off'})
+    pi.events.emit('punt-panel:biff',{...live, mailbox:{
+      repo:'demo', user:'alex', tty:'dev', count:1, isTaking:true
+    }})
   }
   pi.events.on('punt-panel:ready',send)
   pi.on('session_start',(_,ctx)=>send({session:ctx.sessionManager.getSessionId()}))
@@ -51,7 +51,9 @@ function fits(screen: string, columns: number, wide: boolean): boolean {
   return (
     rows.filter(row => row.startsWith('─'.repeat(width)) && !row.startsWith('─'.repeat(width + 1)))
       .length >= 2 &&
-    screen.includes('Lux details') === wide &&
+    screen.includes('Build results') === wide &&
+    screen.includes('alex:dev') === wide &&
+    screen.includes('Wake off') === wide &&
     screen.includes('Biff 1 unread · Lux 2 scenes') !== wide
   )
 }
@@ -72,6 +74,44 @@ async function switchMode(session: LiveSession, mode: 'regular' | 'fullscreen'):
   })
 }
 
+async function sidebarChoice(session: LiveSession, home: DisposableHome): Promise<void> {
+  // Block writes without changing permissions or relying on the current user.
+  const blocked = join(home.path, '.pi', 'agent', 'punt-panel')
+  writeFileSync(blocked, 'blocked', { flag: 'wx' })
+  await session.command('/panel')
+  await session.until('sidebar hidden', () => fits(session.screen(), 144, false))
+  await session.command('/reload')
+  await session.until(
+    'hidden after reload',
+    () => session.screen().includes('Reloaded keybindings') && fits(session.screen(), 144, false),
+  )
+  unlinkSync(blocked)
+  const hidden = join(blocked, 'folds', '.hidden')
+  await session.until('unsaved choice retried after reload', () => existsSync(hidden))
+  await session.command('/panel')
+  await session.until(
+    'sidebar restored',
+    () => !existsSync(hidden) && fits(session.screen(), 144, true),
+  )
+}
+
+async function foldChoice(session: LiveSession): Promise<void> {
+  const folded = (): boolean =>
+    session.screen().includes('▶ Lux (2 scenes)') && !session.screen().includes('Build results')
+  session.click('Lux')
+  await session.until('folded Lux summary', folded)
+  await session.command('/reload')
+  await session.until(
+    'fold stays after reload',
+    () => session.screen().includes('Reloaded keybindings') && folded(),
+  )
+  session.click('Lux')
+  await session.until(
+    'expanded Lux',
+    () => session.screen().includes('▼ Lux') && fits(session.screen(), 144, true),
+  )
+}
+
 async function exercise(mode: 'fullscreen' | 'regular', fallback: boolean): Promise<void> {
   const home = new DisposableHome()
   const session = new LiveSession(home)
@@ -82,6 +122,8 @@ async function exercise(mode: 'fullscreen' | 'regular', fallback: boolean): Prom
     session.start(144, [...flags, ...load, '-e', fixture(home, fallback)], binary)
     await session.until('Pi panel startup', () => fits(session.screen(), 144, dock))
     if (dock) {
+      await sidebarChoice(session, home)
+      await foldChoice(session)
       await switchMode(session, 'regular')
       await switchMode(session, 'fullscreen')
       await session.command('/reload')
@@ -90,7 +132,7 @@ async function exercise(mode: 'fullscreen' | 'regular', fallback: boolean): Prom
         return (
           screen.includes('Reloaded keybindings') &&
           fits(screen, 144, true) &&
-          screen.split('Lux details').length === 2
+          screen.split('Build results').length === 2
         )
       })
     }

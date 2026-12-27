@@ -34,11 +34,16 @@ export class BiffStatus {
 
   /** Takes a session list asked for when `changes` was `asOf`. */
   hearSessions(sessions: readonly Session[], at: Date, asOf: number): void {
-    this.#online = { count: sessions.length, at: clockTime(at) }
+    this.hearCount(sessions.length, at)
     // A list asked for before the last change does not know of it.
     if (asOf !== this.#changes) return
     this.#sessions = sessions
     this.#learnSetting()
+  }
+
+  /** A local bridge can report the count without sharing anyone else's details. */
+  hearCount(count: number, at: Date): void {
+    this.#online = { count, at: clockTime(at) }
   }
 
   loseSessions(): void {
