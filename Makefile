@@ -1,14 +1,14 @@
 NPM := npm run --silent
 
-.PHONY: help check check-plugins inventory unused spelling duplicates check-lint check-test secrets secrets-staged workflows audit release-notes validate lint typecheck types test test-tools coverage \
+.PHONY: help check check-plugins inventory unused spelling check-lint check-test secrets secrets-staged workflows audit release-notes validate lint typecheck types test test-tools coverage \
         test-live format format-check docs
 
 help: ## Show this help
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | sed 's/:.*## /: /'
 
-check: check-plugins docs secrets ## Run every gate that CI runs
+check: check-plugins docs secrets ## Run every gate that a pull request must pass
 
-check-lint: format-check lint inventory typecheck unused spelling duplicates validate workflows ## Check the code without running it
+check-lint: format-check lint inventory typecheck unused spelling validate workflows ## Check the code without running it
 
 check-plugins: check-lint check-test ## The name every Punt Labs repo uses for these checks
 
@@ -36,9 +36,6 @@ unused: types ## Look for files, exports and packages that nothing uses
 spelling: node_modules ## Check the spelling in code and docs
 	$(NPM) spelling
 
-duplicates: node_modules ## Check that no package is installed twice without need
-	$(NPM) duplicates
-
 typecheck: types ## Type-check the mods, their tests and the tools
 	$(NPM) typecheck
 
@@ -64,9 +61,12 @@ workflows: ## Lint the GitHub workflows, and look for ways to attack them
 	actionlint
 	zizmor --offline --persona pedantic --strict-collection --no-progress .
 
-audit: node_modules ## Look for vulnerable or tampered packages
+audit: node_modules ## Look for vulnerable, tampered or duplicated packages, and unsafe actions
 	npm audit
 	npm audit signatures
+	$(NPM) duplicates
+	@token="$${GH_TOKEN:-$$(gh auth token)}" && test -n "$$token" && \
+	  GH_TOKEN="$$token" zizmor --persona pedantic --strict-collection --no-progress .
 
 secrets: ## Look for keys and passwords in every commit, merges included
 	gitleaks git --no-banner --redact --ignore-gitleaks-allow --log-opts='--full-history --all --diff-merges=first-parent' .

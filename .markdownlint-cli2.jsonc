@@ -2,6 +2,5 @@
   // Private files that tools write here are not ours to lint.
   "gitignore": true,
   "customRules": ["markdownlint-rule-relative-links"],
-  "config": { "extends": ".markdownlint.jsonc", "relative-links": true },
   "ignores": [".claude/**"],
 }

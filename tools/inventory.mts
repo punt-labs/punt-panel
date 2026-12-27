@@ -17,6 +17,10 @@ const PLACES = /^(hooks\/[^/]+\.tsx?|tests\/[^/]+\.tsx?|types\/index\.d\.ts)$/
 /** How a mod's hooks may spell an import. LAYERS and the copies rely on it. */
 const IMPORTS = /^(claude-code|punt-panel|\.\/[a-z-]+|\.\.\/types)$/
 
+/** Comments that tell the spelling, Markdown, format, unused or workflow check to skip. */
+const SWITCH =
+  /\b(?:c?spell|spell-?checker): ?\w|(?:markdownlint|prettier)-(?:disable|capture|configure|ignore)|zizmor: ?ignore|@(?:public|internal|alias)\b/i
+
 const byName = (a: string, b: string): number => a.localeCompare(b)
 
 async function lines(command: string, args: readonly string[]): Promise<string[]> {
@@ -81,9 +85,19 @@ assert.equal(new Set(versions().values()).size, 1, 'Versions in package.json and
 const pins = z.record(z.string(), z.string().regex(/^\d+\.\d+\.\d+$/))
 z.object({
   dependencies: z.undefined().optional(),
+  optionalDependencies: z.undefined().optional(),
+  peerDependencies: z.undefined().optional(),
   devDependencies: pins,
   overrides: pins,
 }).parse(readJson('package.json'))
+
+// No file switches a check off for itself. ESLint refuses that on its own.
+const present = listed.filter(file => !deleted.has(file) && !file.startsWith('.punt-labs/'))
+assert.deepEqual(
+  present.filter(file => SWITCH.test(read(file))),
+  [],
+  'Files that switch a check off for themselves',
+)
 
 // Every mod has tests, keeps its code where the other checks look, and imports
 // in the one way that the layers can see.

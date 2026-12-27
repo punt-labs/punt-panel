@@ -34,7 +34,7 @@ export async function setUsage($: EngineInterface, { context, cost }: Usage): Pr
   await update($, facts, now => ({ ...now, tokens, percent, usd: cost?.usd }))
 }
 
-/** Asks for a usage report when no event has carried one yet. */
+/** Asks for a usage report, for when no event has brought one. */
 export async function refreshUsage($: EngineInterface): Promise<void> {
   await setUsage($, await $.session.usage())
 }

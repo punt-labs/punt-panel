@@ -5,6 +5,9 @@
   "MD060": false,
   // Allow duplicate headings under different parents (CHANGELOG, ADR patterns)
   "MD024": { "siblings_only": true },
-  // Allow HTML elements — img/p for layouts, details/summary for expandable sections
-  "MD033": { "allowed_elements": ["img", "p", "details", "summary"] },
+  // Allow HTML elements — p for layouts, details/summary for expandable sections. Not img:
+  // the link check cannot read HTML, so an image is written as ![text](path)
+  "MD033": { "allowed_elements": ["p", "details", "summary"] },
+  // Links to files must work, those that start at the root of the repository too
+  "relative-links": { "root_path": "." },
 }

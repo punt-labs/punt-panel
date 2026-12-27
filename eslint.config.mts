@@ -44,6 +44,15 @@ const layers: Linter.Config[] = LAYERS.map((modules, i) => ({
   },
 }))
 
+/** How a file may export. */
+const EXPORTS = [
+  { selector: 'ExportAllDeclaration', message: 'Name what is exported.' },
+  {
+    selector: 'ExportNamedDeclaration[declaration=null][source=null]',
+    message: 'Export it where it is declared.',
+  },
+]
+
 export default defineConfig(
   { ignores: ['node_modules/**', '.direnv/**', '.tmp/**', '**/.claude-plugin/types/**'] },
   {
@@ -102,6 +111,7 @@ export default defineConfig(
       '@typescript-eslint/no-import-type-side-effects': 'error',
       '@typescript-eslint/no-unsafe-type-assertion': 'error',
       '@typescript-eslint/prefer-readonly': 'error',
+      // A function that only passes a promise on needs no `async`, which adds a wait.
       '@typescript-eslint/promise-function-async': 'off',
       '@typescript-eslint/restrict-template-expressions': ['error', { allowNumber: true }],
       '@typescript-eslint/strict-boolean-expressions': [
@@ -121,14 +131,7 @@ export default defineConfig(
       'no-lonely-if': 'error',
       'no-mixed-operators': 'error',
       'no-process-exit': 'error',
-      'no-restricted-syntax': [
-        'error',
-        { selector: 'ExportAllDeclaration', message: 'Name what is exported.' },
-        {
-          selector: 'ExportNamedDeclaration[declaration=null][source=null]',
-          message: 'Export it where it is declared.',
-        },
-      ],
+      'no-restricted-syntax': ['error', ...EXPORTS],
       'no-unassigned-vars': 'error',
       'no-unreachable-loop': 'error',
       'no-useless-assignment': 'error',
@@ -164,7 +167,11 @@ export default defineConfig(
       'jsdoc/informative-docs': 'error',
       'jsdoc/require-jsdoc': [
         'error',
-        { publicOnly: true, contexts: ['TSTypeAliasDeclaration', 'VariableDeclaration'] },
+        {
+          publicOnly: true,
+          require: { ClassDeclaration: true },
+          contexts: ['TSInterfaceDeclaration', 'TSTypeAliasDeclaration', 'VariableDeclaration'],
+        },
       ],
       'jsdoc/require-param': 'off',
       'jsdoc/require-returns': 'off',
@@ -174,16 +181,23 @@ export default defineConfig(
       'unicorn/prefer-await': 'off',
       // `then(a, b)` runs one of the two; `then(a).catch(b)` can run both.
       'unicorn/prefer-then-catch': 'off',
-      // These contradict Prettier, JSDoc's own form, or the short names used here.
-      'unicorn/consistent-boolean-name': 'off',
-      'unicorn/consistent-class-member-order': 'off',
-      'unicorn/import-style': 'off',
-      'unicorn/name-replacements': 'off',
-      'unicorn/no-asterisk-prefix-in-documentation-comments': 'off',
-      'unicorn/no-await-expression-member': 'off',
+      // Prettier writes hexadecimal in lower case.
       'unicorn/number-literal-case': 'off',
+      // Unicode ranges read as they do in the Unicode tables.
       'unicorn/numeric-separators-style': 'off',
+      // JSDoc's own form: one line where it fits, and a star on each line where not.
+      'unicorn/no-asterisk-prefix-in-documentation-comments': 'off',
       'unicorn/single-line-block-comment-style': 'off',
+      // `args`, `i` and `props` are names that every reader knows.
+      'unicorn/name-replacements': 'off',
+      // `readWanted` says more than `isWanted`, and `enabled` is Biff's own word.
+      'unicorn/consistent-boolean-name': 'off',
+      // A private method follows the public one that it helps.
+      'unicorn/consistent-class-member-order': 'off',
+      // `import { join }` shows what a file uses.
+      'unicorn/import-style': 'off',
+      // A name for a value that is read once, for one field, adds nothing.
+      'unicorn/no-await-expression-member': 'off',
     },
   },
   // Contracts add to interfaces the engine declares, which a type cannot do.
@@ -212,6 +226,20 @@ export default defineConfig(
       // Node declares `assert.equal` and its kin as type guards, so this would
       // report every assertion whose types already agree.
       '@typescript-eslint/no-unnecessary-condition': ['error', { checkTypePredicates: false }],
+    },
+  },
+  {
+    // Claude Code calls `register`, so no check can see that another export is unused.
+    files: ['**/hooks/register.ts'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        ...EXPORTS,
+        {
+          selector: 'ExportNamedDeclaration:not([declaration.declarations.0.id.name="register"])',
+          message: 'Export only `register`.',
+        },
+      ],
     },
   },
   // ESLint reads the default export.
