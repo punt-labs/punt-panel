@@ -8,7 +8,7 @@ import { z } from 'zod'
 import type { Gaps } from './baseline.mts'
 
 import { baseline, problems } from './baseline.mts'
-import { addHits, splitOutput } from './hits.mts'
+import { addHits, mustBeWhole, splitOutput } from './hits.mts'
 import { instrument, instrumentPi } from './instrument.mts'
 import { BUILD, CLAUDE, MODS, mustPass, readJson, run } from './project.mts'
 
@@ -27,7 +27,9 @@ async function measure(mod: string): Promise<Coverage> {
   const { code, output } = await run(CLAUDE, ['plugin', 'test', copy])
   const { hits, text } = splitOutput(output)
   mustPass(`coverage of ${mod}`, { code, output: text })
-  if (!/^ [1-9]\d* pass$/m.test(text)) throw new Error(`${mod}: no test ran\n${text}`)
+  const passed = /^ ([1-9]\d*) pass$/m.exec(text)?.[1]
+  if (!passed) throw new Error(`${mod}: no test ran\n${text}`)
+  mustBeWhole(output, Number(passed))
   addHits(files, hits)
 
   return compare(mod, libCoverage.createCoverageMap(files))

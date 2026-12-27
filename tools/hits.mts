@@ -1,6 +1,8 @@
 import type { CoverageMapData, FileCoverageData } from 'istanbul-lib-coverage'
 
 const MARK = '@@COV'
+/** Ends each test's report, with the number of lines in it. */
+const END = '@@END'
 const COMMAND = 'coverage-hits'
 
 /**
@@ -43,9 +45,13 @@ export const test = (name: string, ...rest: any[]): void => {
   run(name, options, async ($: any, on: any) => {
     await body($, on)
     // A test of plain functions may leave the mod without what it needs to load.
-    const { text } = await $.command.run(ASK).catch(() => ({ text: '' }))
+    const { text } = await $.command.run(ASK).catch((error: unknown) => {
+      if (!String(error).includes('did not load')) throw error
+      return { text: '' }
+    })
     const own = (globalThis as any).coverageHits?.() ?? ''
-    console.log([own, text].filter(Boolean).join('\\n'))
+    const lines = [own, text].filter(Boolean).flatMap(part => part.split('\\n'))
+    console.log([...lines, '${END} ' + lines.length].join('\\n'))
   })
 }
 `
@@ -65,7 +71,25 @@ export function splitOutput(output: string): { hits: Set<string>; text: string }
 
   return {
     hits: new Set(lines.filter(line => line.startsWith(MARK))),
-    text: lines.filter(line => !line.startsWith(MARK)).join('\n'),
+    text: lines.filter(line => !line.startsWith(MARK) && !line.startsWith(END)).join('\n'),
+  }
+}
+
+/** Throws unless every passed test's report arrived, with every line. */
+export function mustBeWhole(output: string, passed: number): void {
+  let reports = 0
+  let lines = 0
+  for (const line of output.split('\n')) {
+    if (line.startsWith(MARK)) lines += 1
+    if (!line.startsWith(END)) continue
+    if (line !== `${END} ${lines}`) {
+      throw new Error(`The coverage report is incomplete: ${line}, got ${lines} lines`)
+    }
+    reports += 1
+    lines = 0
+  }
+  if (reports !== passed || lines > 0) {
+    throw new Error(`The coverage report is incomplete: ${reports} of ${passed} tests reported`)
   }
 }
 

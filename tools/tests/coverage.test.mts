@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import { problems } from '../baseline.mts'
-import { addHits, splitOutput } from '../hits.mts'
+import { addHits, mustBeWhole, splitOutput } from '../hits.mts'
 import { captureOutput } from '../project.mts'
 
 const NONE = { statements: 0, branches: 0, functions: 0 }
@@ -41,6 +41,21 @@ void test('diagnostics cannot split a coverage record across output chunks', () 
   addHits({ '雪.ts': file }, hits)
   assert.equal(file.s[0], 1)
   assert.equal(text, 'diagnostic')
+})
+
+void test('a report that lost lines, or a whole test, stops the gate', () => {
+  const one = '@@COV a.ts s 0\n@@COV a.ts b 0 1\n@@END 2'
+  mustBeWhole(`${one}\n(pass) x\n@@END 0\n(pass) y`, 2)
+  for (const [output, passed] of [
+    [one, 2],
+    ['@@COV a.ts s 0\n@@END 2', 1],
+    ['@@COV a.ts s 0', 0],
+  ] as const) {
+    assert.throws(() => {
+      mustBeWhole(output, passed)
+    }, /coverage report is incomplete/u)
+  }
+  assert.equal(splitOutput(`${one}\n(pass) x`).text, '(pass) x')
 })
 
 void test('a hit that fits no counter stops the gate', () => {
