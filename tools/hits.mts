@@ -44,9 +44,9 @@ export const test = (name: string, ...rest: any[]): void => {
   const [options = {}] = rest
   run(name, options, async ($: any, on: any) => {
     await body($, on)
-    // A test of plain functions may leave the mod without what it needs to load.
+    // A test of plain functions may leave out the panel, which the mod needs to load.
     const { text } = await $.command.run(ASK).catch((error: unknown) => {
-      if (!String(error).includes('did not load')) throw error
+      if (!String(error).includes('no loaded plugin provides $.panel')) throw error
       return { text: '' }
     })
     const own = (globalThis as any).coverageHits?.() ?? ''
