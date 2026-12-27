@@ -3,6 +3,14 @@ updates:
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: weekly }
+    groups:
+      actions: { patterns: ['*'] }
   - package-ecosystem: npm
     directory: /
     schedule: { interval: weekly }
+    groups:
+      tools: { patterns: ['*'], update-types: [minor, patch] }
+    ignore:
+      # Its major version follows Node's, and flake.nix pins Node 24.
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']

@@ -19,3 +19,5 @@ Work in the Nix shell (`direnv allow` once, or `nix develop`) and run
 proves and which limits apply. Look at drawing changes in a session with
 `--plugin-dir` too. Every change goes through a pull request with a CHANGELOG
 entry.
+@.punt-labs/biff/CLAUDE.md
+@.punt-labs/punt/CLAUDE.md

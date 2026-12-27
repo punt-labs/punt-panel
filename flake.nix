@@ -20,10 +20,16 @@
         in
         {
           devShells.default = pkgs.mkShellNoCC {
-            packages = with pkgs; [ gh git gnumake nodejs_24 tmux ];
+            packages = with pkgs; [ actionlint gh git gitleaks gnumake nodejs_24 shellcheck tmux ];
             # Not on PATH as `claude`: the one you work in stays your own.
             PUNT_PANEL_CLAUDE = "${claude}/bin/claude";
             PUNT_PANEL_TMUX = "${pkgs.tmux}/bin/tmux";
+            # Git does not take hooks from a repository, so the shell adds this one.
+            shellHook = ''
+              if hooks="$(git rev-parse --git-path hooks 2>/dev/null)" && [ ! -e "$hooks/pre-commit" ]; then
+                install -D -m 755 ${./.githooks/pre-commit} "$hooks/pre-commit"
+              fi
+            '';
           };
           apps = lib.genAttrs [
             "check" "coverage" "format" "lint" "test" "test-live" "typecheck"

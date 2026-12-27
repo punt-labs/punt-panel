@@ -1,0 +1,31 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(biff:*)",
+      "Skill(biff:*)",
+      "Skill(punt:*)",
+      "mcp__plugin_biff_tty__*"
+    ],
+    "ask": [
+      "Bash(biff disable)",
+      "Bash(biff disable:*)",
+      "Bash(biff enable)",
+      "Bash(biff enable:*)",
+      "Bash(biff hook)",
+      "Bash(biff hook:*)",
+      "Bash(biff install)",
+      "Bash(biff install-statusline)",
+      "Bash(biff install-statusline:*)",
+      "Bash(biff install:*)",
+      "Bash(biff mcp)",
+      "Bash(biff mcp:*)",
+      "Bash(biff uninstall)",
+      "Bash(biff uninstall-statusline)",
+      "Bash(biff uninstall-statusline:*)",
+      "Bash(biff uninstall:*)",
+      "Skill(punt:auto)",
+      "Skill(punt:issue-review)",
+      "Skill(punt:reconcile)"
+    ]
+  }
+}

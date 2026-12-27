@@ -4,3 +4,8 @@ node_modules
 package-lock.json
 flake.lock
 .tmp
+
+# Written by `biff enable` and `punt enable`
+.claude/settings.json
+.github/workflows/biff-notify.yml
+.punt-labs/

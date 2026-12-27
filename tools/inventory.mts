@@ -7,7 +7,7 @@ import ts from 'typescript'
 import { z } from 'zod'
 
 import { LAYERS } from '../eslint.config.mts'
-import { MODS, ROOT, mustPass, run } from './project.mts'
+import { MODS, ROOT, mustPass, run, versions } from './project.mts'
 
 /** The files each mod writes for itself. Any other name that two mods share is a copy. */
 const OWN = /^(types\/index\.d\.ts|hooks\/register\.ts|tests\/register\.test\.ts)$/
@@ -74,6 +74,9 @@ assert.deepEqual(
 const manifest = /^(.+)\/\.claude-plugin\/plugin\.json$/
 const mods = listed.flatMap(file => manifest.exec(file)?.[1] ?? [])
 assert.deepEqual(MODS.toSorted(byName), mods.toSorted(byName), 'Mods in marketplace.json')
+
+// The mods are released together, under one version.
+assert.equal(new Set(versions().values()).size, 1, 'Versions in package.json and the mods')
 
 // Every mod has tests, keeps its code where the other checks look, and imports
 // in the one way that the layers can see.

@@ -24,6 +24,18 @@ export const TMUX = process.env['PUNT_PANEL_TMUX'] ?? 'tmux'
 
 export const BUILD = join(ROOT, '.tmp', 'quality')
 
+/** The version that each manifest states, by file. */
+export function versions(): Map<string, string> {
+  const files = ['package.json', ...MODS.map(mod => `${mod}/.claude-plugin/plugin.json`)]
+  const manifest = z.object({ version: z.string() })
+  return new Map(
+    files.map(file => [
+      file,
+      manifest.parse(JSON.parse(readFileSync(join(ROOT, file), 'utf8'))).version,
+    ]),
+  )
+}
+
 export type Result = { code: number; output: string }
 
 /** Runs a program to its end and returns everything it printed. */
