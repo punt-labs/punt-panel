@@ -17,6 +17,7 @@ test('unread mail is a warning in the row and the summary', () => {
     'Wake on',
     '2 sessions online',
   ])
+  expect(section?.rows[1]?.right?.text).toBe('/biff:wake')
   expect(section?.rows[2]?.right?.text).toBe('12:05')
 })
 
