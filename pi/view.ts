@@ -3,7 +3,7 @@ import { truncateToWidth, visibleWidth } from '@earendil-works/pi-tui'
 import type { PanelRow, PanelSection, PanelText, PanelTone } from '../plugin/types'
 
 import { inBar, SEPARATOR } from '../plugin/hooks/bar'
-import { gutterOf, halves } from '../plugin/hooks/row'
+import { gutterOf, linesOf } from '../plugin/hooks/row'
 import { inOrder } from '../plugin/hooks/section'
 import { BACKGROUND, COLORS, TEXT_COLUMNS } from '../plugin/hooks/theme'
 
@@ -32,16 +32,22 @@ export function bar(sections: readonly PanelSection[], width: number): string {
   return truncateToWidth(` ${parts.join(ink('muted') + SEPARATOR)}`, width, '') + RESET
 }
 
-function line(row: PanelRow, gutter: number): string {
-  const dot = row.dot ? `${ink(row.dot)}• ` : ' '.repeat(gutter)
-  const { left, gap, right } = halves(row, TEXT_COLUMNS - gutter)
-  return dot + paint(left, row.left) + gap + (row.right ? paint(right, row.right) : '')
+function lines(row: PanelRow, gutter: number): string[] {
+  return linesOf(row, TEXT_COLUMNS - gutter).map(({ left, gap, right }, at) => {
+    const dot = at === 0 && row.dot ? `${ink(row.dot)}• ` : ' '.repeat(gutter)
+    return dot + paint(left, row.left) + gap + (row.right ? paint(right, row.right) : '')
+  })
 }
 
 function block(section: PanelSection): string[] {
   const gutter = gutterOf(section.rows)
-  const rows = section.rows.map(row => line(row, gutter))
+  const rows = section.rows.flatMap(row => lines(row, gutter))
   return ['', ink() + bold(section.title), ...rows]
+}
+
+/** The lines that all sections need, each with its heading and the blank above it. */
+export function heightOf(sections: readonly PanelSection[]): number {
+  return sections.flatMap(section => block(section)).length
 }
 
 /** Draw the shared section order and colors in the space Pi reserved. */
@@ -50,9 +56,9 @@ export function sidebar(
   width: number,
   height: number,
 ): string[] {
-  const lines = inOrder(sections).flatMap(section => block(section))
+  const all = inOrder(sections).flatMap(section => block(section))
   return Array.from({ length: height }, (_, i) => {
-    const text = truncateToWidth(`  ${lines[i] ?? ''}`, width, '')
+    const text = truncateToWidth(`  ${all[i] ?? ''}`, width, '')
     return background + text + ' '.repeat(width - visibleWidth(text)) + RESET
   })
 }

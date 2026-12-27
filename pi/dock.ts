@@ -6,7 +6,7 @@ import type { PanelSection } from '../plugin/types'
 
 import { canShowSidebar } from '../plugin/hooks/terminal'
 import { TAKEN_COLUMNS } from '../plugin/hooks/theme'
-import { bar, sidebar } from './view'
+import { bar, heightOf, sidebar } from './view'
 
 /** The layout surface Pi passes to a widget. */
 export type Screen = Pick<TUI, 'mode'> & {
@@ -107,11 +107,9 @@ export class Dock implements Widget {
   }
 
   #wide(columns: number): boolean {
-    // Each section reserves one blank line, its heading and all its rows.
-    const height = this.#sections.reduce((total, section) => total + 2 + section.rows.length, 0)
     return (
       !this.#fallback &&
-      height <= this.#screen.terminal.rows &&
+      heightOf(this.#sections) <= this.#screen.terminal.rows &&
       canShowSidebar({ columns, isFullscreen: this.#screen.mode === 'fullscreen' })
     )
   }

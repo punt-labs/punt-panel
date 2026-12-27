@@ -53,3 +53,22 @@ void test('a broken layout getter leaves chat alone, explains once and shows one
   assert.match(host.notices[0] ?? '', /bar/)
   assert.equal(host.widget?.render(144).length, 1)
 })
+
+void test('a long nested name takes the lines it needs, and counts toward the height', () => {
+  const host = new Session()
+  panel(host)
+  host.run()
+  const rows = [
+    { left: { text: 'A name far too long for one line of the sidebar' }, isNested: true },
+  ]
+  const section = { id: 'lux', title: 'Lux', summary: { text: '1 scene' }, rows }
+  host.events.emit('punt-panel:section', { session: 'local', section })
+  const { screen, widget } = host
+  assert.ok(widget)
+  screen.terminal.rows = 4
+  const lines = screen.root.render(144).map(line => plain(line).trim())
+  assert.deepEqual(lines, ['', 'Lux', 'A name far too long for one line of', 'the sidebar'])
+  assert.deepEqual(widget.render(144), [])
+  screen.terminal.rows = 3
+  assert.equal(widget.render(144).length, 1)
+})

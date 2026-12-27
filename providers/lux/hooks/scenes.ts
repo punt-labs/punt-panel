@@ -99,7 +99,7 @@ export function luxSection(titles: readonly string[]): PanelSection {
     rows: [
       { dot: 'success', left: { text: 'Connected', bold: true } },
       { left: { text: titles.length === 0 ? 'No scenes' : count, tone: 'muted' } },
-      ...titles.map(text => ({ left: { text } })),
+      ...titles.map(text => ({ left: { text }, isNested: true })),
     ],
   }
 }

@@ -10,6 +10,11 @@ export type PanelRow = {
   right?: PanelText
   /** Draws a status dot in this tone. */
   dot?: PanelTone
+  /**
+   * Marks a name in a list under the row above. It is drawn further in, and one
+   * that is too long goes on to the next line where other rows are cut.
+   */
+  isNested?: boolean
   /** Makes the row pressable. A press raises `panel.press` with this name. */
   action?: string
 }

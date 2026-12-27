@@ -42,6 +42,21 @@ export function fit(text: string, width: number): string {
   return `${line}…`
 }
 
+/** Breaks `text` into lines of at most `width` columns, inside a word if need be. */
+export function wrap(text: string, width: number): string[] {
+  const lines: string[] = []
+  let line = ''
+  for (const { segment } of graphemes.segment(text)) {
+    if (line !== '' && widthOf(line + segment) > width) {
+      lines.push(line)
+      line = ''
+    }
+    line += segment
+  }
+
+  return [...lines, line]
+}
+
 /** Keeps the end of a path, which is the part that tells two apart. */
 export function fitPath(path: string, width: number): string {
   if (widthOf(path) <= width) return path

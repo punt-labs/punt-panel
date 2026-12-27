@@ -28,6 +28,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - The Lux section counted every window on the display. It now shows this
   session's own, by name.
+- Names of Lux scenes are indented, and long ones wrap, as in OpenCode.
 - Narrowing a wide terminal left the sidebar across the conversation instead of
   showing the bar.
 - Two quick presses on a heading count as two, and a choice made while the saved

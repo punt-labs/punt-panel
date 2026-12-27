@@ -4,7 +4,7 @@ import type { PanelFacts, PanelRow, PanelSection, PanelText } from '../types'
 import type { OnPress } from './bar-view'
 
 import { nameOf } from './facts'
-import { gutterOf, halves } from './row'
+import { gutterOf, linesOf } from './row'
 import { fit, fitPath, widthOf } from './text'
 import { COLORS, TEXT_COLUMNS } from './theme'
 
@@ -112,17 +112,20 @@ export class SidebarView {
   }
 
   #row(section: PanelSection, row: PanelRow, i: number): RenderElement {
-    const { Button, Text } = this.#ui
+    const { Box, Button, Text } = this.#ui
     const gutter = gutterOf(section.rows)
-    const { left, gap, right } = halves(row, this.#width - gutter)
     const { action } = row
     const cells = (
-      <Text wrap="truncate-end">
-        {row.dot ? <Text color={COLORS[row.dot]}>• </Text> : ' '.repeat(gutter)}
-        {this.#words({ ...row.left, text: left })}
-        {gap}
-        {row.right && this.#words({ ...row.right, text: right })}
-      </Text>
+      <Box flexDirection="column">
+        {linesOf(row, this.#width - gutter).map(({ left, gap, right }, at) => (
+          <Text key={String(at)} wrap="truncate-end">
+            {at === 0 && row.dot ? <Text color={COLORS[row.dot]}>• </Text> : ' '.repeat(gutter)}
+            {this.#words({ ...row.left, text: left })}
+            {gap}
+            {right && this.#words({ ...row.right, text: right })}
+          </Text>
+        ))}
+      </Box>
     )
     if (action === undefined) return cells
 
