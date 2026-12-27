@@ -6,7 +6,7 @@ In a fullscreen terminal wider than 120 columns, tools show in a sidebar on the
 right. Anywhere else they share one line above the prompt:
 
 ```text
-MCP 21 active · Biff 2 unread · Lux connected
+MCP 21 active · Biff 2 unread · Lux 2 scenes
 ```
 
 The panel owns the layout. Tools send it data. In Claude Code they also
