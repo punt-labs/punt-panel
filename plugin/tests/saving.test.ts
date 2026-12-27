@@ -214,3 +214,37 @@ test('a fold that fails does not block the next one', { plugins: [tool] }, async
   expect(store.entries.get('folded')).toEqual(['biff'])
   await ui.unmount()
 })
+
+test('repeating a saved choice while saving fails raises no alarm', async ($, on) => {
+  const clock = mock.clock(on)
+  const store = new Store(on, { sidebar: false })
+  const host = new Host(on)
+  await $.session.start(START)
+  store.isWritable = false
+  expect((await $.command.run(ask('hide', 100))).text).toBe('Sidebar is already hidden.')
+  await clock.advance(60_000)
+  expect(host.toasts).toEqual([])
+  expect(store.writes).toBe(0)
+})
+
+test('repeating a choice saves it again after another session saved the opposite', async ($, on) => {
+  const clock = mock.clock(on)
+  const store = new Store(on, { sidebar: false })
+  new Host(on)
+  await $.session.start(START)
+  store.write('sidebar', true)
+  await $.command.run(ask('hide', 100))
+  await clock.advance(1)
+  expect(store.entries.get('sidebar')).toBe(false)
+})
+
+test('a choice is saved also when the saved one cannot be read', async ($, on) => {
+  const clock = mock.clock(on)
+  const store = new Store(on, { sidebar: true })
+  new Host(on)
+  await $.session.start(START)
+  store.isReadable = false
+  await $.command.run(ask('hide', 100))
+  await clock.advance(1)
+  expect(store.entries.get('sidebar')).toBe(false)
+})
