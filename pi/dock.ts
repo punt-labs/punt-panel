@@ -54,6 +54,7 @@ export class Dock implements Widget {
   #original: Component | undefined
   #mode: Screen['mode']
   #generation = 0
+  #disposed = false
   #fallback = false
 
   constructor(screen: Screen, sections: readonly PanelSection[], warn: () => void, read = mounted) {
@@ -132,6 +133,7 @@ export class Dock implements Widget {
   }
 
   render(width: number): string[] {
+    if (this.#disposed) return []
     if (this.#mode !== this.#screen.mode) this.#switchMode()
     return this.#wide(this.#screen.terminal.columns) && this.#ownsLayout()
       ? []
@@ -144,10 +146,12 @@ export class Dock implements Widget {
 
   dispose(): void {
     this.#generation++
-    if (this.#original && this.#ownsLayout()) {
+    this.#disposed = true
+    const restore = this.#ownsLayout() ? this.#original : undefined
+    this.#layout = undefined
+    if (restore) {
       try {
-        this.#layout = undefined
-        this.#screen.setLayoutRoot?.(this.#original)
+        this.#screen.setLayoutRoot?.(restore)
       } catch {
         this.#warn()
       }

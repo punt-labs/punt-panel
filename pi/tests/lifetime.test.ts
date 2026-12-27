@@ -166,6 +166,18 @@ void test('unload cancels a pending change of renderer', async () => {
   assert.equal(screen.root, screen.chat)
 })
 
+void test('restoring a displaced layout cannot resurrect a disposed sidebar', () => {
+  const screen = new Screen()
+  const dock = new Dock(screen, samples, failed)
+  const displaced = screen.root
+  assert.match(displaced.render(144).join(''), /Lux/)
+  screen.root = screen.chat
+  dock.dispose()
+  screen.root = displaced
+  assert.doesNotMatch(screen.root.render(144).join(''), /Lux/)
+  assert.deepEqual(dock.render(144), [])
+})
+
 void test('disposal never replaces a newer layout and handles a failing setter', () => {
   const screen = new Screen()
   let warnings = 0
