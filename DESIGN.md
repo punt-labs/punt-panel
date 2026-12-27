@@ -44,8 +44,9 @@ matches its wording, spacing and colors.
    failed save is reported and retried, even across a reload. The sidebar waits
    for the saved choice before it opens, so "off" is never briefly undone. Each
    fold is saved on its own, so two sessions keep each other's.
-3. **Closing with `✕` means off.** `/panel` turns it back on. Where there is no
-   room for the sidebar, `/panel` switches the saved choice between on and off.
+3. **Closing with `✕` means off.** `/punt-panel show` turns it back on. The
+   command says which way, so repeating it is safe, and it saves the choice even
+   where there is no room for the sidebar.
 4. **Retries never stop.** They start at half a second and slow to 30 seconds.
 5. **Controls change the tool's own setting.** `Wake on/off` has OpenCode's
    wording. In Claude Code it is the setting that `/biff:wake` and `/biff:mesg`

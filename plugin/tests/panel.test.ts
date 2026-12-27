@@ -1,7 +1,7 @@
 import { expect, mock, test } from 'claude-code/testing'
 
 import { TAKEN_COLUMNS } from '../hooks/theme'
-import { Host, PANE, START, Store, at, typed } from './host'
+import { Host, PANE, START, Store, ask, at, typed } from './host'
 import { mute, tool } from './tool'
 
 const FILL = typed('fill', 100, false)
@@ -144,21 +144,45 @@ test('a sidebar that Claude Code moves into the conversation gives way to the ba
   await docked.unmount()
 })
 
-test('/panel says what happened, and what is missing', async ($, on) => {
+test('/punt-panel says what happened, and what is missing', async ($, on) => {
   const clock = mock.clock(on)
-  new Store(on, { sidebar: false })
+  const store = new Store(on, { sidebar: false })
   const host = new Host(on)
   await $.session.start(START)
-  const say = async (columns: number, isFullscreen = true) =>
-    (await $.command.run(typed('panel', columns, isFullscreen))).text
-  expect(await say(100, false)).toContain('needs the fullscreen layout')
-  expect(await say(100)).toContain('Sidebar off.')
-  expect(await say(100)).toContain('wider than 120 columns')
-  expect(await say(100)).toContain('Sidebar off.')
+  const say = async (word: string, columns: number, isFullscreen = true) =>
+    (await $.command.run(ask(word, columns, isFullscreen))).text
+  expect(await say('show', 100, false)).toContain('needs the fullscreen layout')
+  expect(await say('show', 100)).toContain('wider than 120 columns')
+  expect(await say('hide', 100)).toContain('/punt-panel show')
+  expect(await say('hide', 100)).toBe('Sidebar is already hidden.')
+  await clock.advance(1)
+  expect(store.entries.get('sidebar')).toBe(false)
   const ui = await $.ui.mount(at(130))
   await clock.advance(1)
   host.isAsked = false
-  expect(await say(130)).toContain('as soon as Claude Code places it')
+  expect(await say('show', 130)).toContain('as soon as Claude Code places it')
+  await ui.unmount()
+})
+
+test('/punt-panel repeated changes nothing, and other words only explain it', async ($, on) => {
+  const clock = mock.clock(on)
+  const store = new Store(on)
+  const host = new Host(on)
+  await $.session.start(START)
+  const ui = await $.ui.mount(at(170))
+  await clock.advance(1)
+  const say = async (word: string) => (await $.command.run(ask(word, 170))).text
+  const usage = 'Use /punt-panel show or /punt-panel hide.'
+  expect(await say(' Show ')).toBe('Sidebar is already shown.')
+  expect(await say('')).toBe(`Sidebar is on. ${usage}`)
+  expect(await say('toggle')).toBe(`Sidebar is on. ${usage}`)
+  expect(host.seen).toEqual(['open'])
+  expect(await say('hide')).toContain('Sidebar hidden.')
+  expect(await say('hide')).toBe('Sidebar is already hidden.')
+  expect(await say('')).toBe(`Sidebar is off. ${usage}`)
+  await clock.advance(1)
+  expect(host.seen).toEqual(['open', 'close'])
+  expect(store.entries.get('sidebar')).toBe(false)
   await ui.unmount()
 })
 

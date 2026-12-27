@@ -48,12 +48,13 @@ Claude Code; the panel chooses between the summary and rows.
 
 ## Claude Code use
 
-- `/panel` shows or hides the sidebar. Closing it with `✕` counts as hiding.
+- `/punt-panel show` shows the sidebar and `/punt-panel hide` hides it. Closing
+  it with `✕` counts as hiding.
 - Press a heading to fold its section.
 - Both choices are saved and survive restarts.
 
 Claude Code places a sidebar nobody asked for only from 144 columns. Between
-121 and 143, run `/panel` once; after that it appears from 121 by itself.
+121 and 143, run `/punt-panel show` once; after that it appears from 121 by itself.
 
 ## Install in Claude Code
 

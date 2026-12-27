@@ -99,8 +99,7 @@ export class SavedChoices {
   #save(host: ChoiceHost): Promise<void> {
     return this.#saving.run(async () => {
       try {
-        await saveOnce(host)
-        this.#backoff.reset()
+        if (await saveOnce(host)) this.#backoff.reset()
       } catch {
         this.#retry(host)
       }
@@ -123,15 +122,24 @@ export class SavedChoices {
 
 type Folds = Readonly<Record<string, boolean>>
 
-async function saveOnce(host: ChoiceHost): Promise<void> {
+/** Returns whether the store took a write: only that shows that saving works. */
+async function saveOnce(host: ChoiceHost): Promise<boolean> {
   const { sidebar, folds } = await host.readUnsaved()
-  if (sidebar !== undefined) {
-    await host.saveSidebar(sidebar)
-    await host.changeUnsaved(now => (now.sidebar === sidebar ? { folds: now.folds } : now))
-  }
-  if (Object.keys(folds).length === 0) return
+  const isWritten = sidebar !== undefined && (await saveSidebar(host, sidebar))
+  if (Object.keys(folds).length === 0) return isWritten
   await saveFolds(host, folds)
   await host.changeUnsaved(now => ({ ...now, folds: withoutSaved(now.folds, folds) }))
+
+  return true
+}
+
+/** Writes only a choice that differs, so that repeating one cannot fail. */
+async function saveSidebar(host: ChoiceHost, value: boolean): Promise<boolean> {
+  const saved = await host.loadSidebar().catch(() => undefined)
+  if (saved !== value) await host.saveSidebar(value)
+  await host.changeUnsaved(now => (now.sidebar === value ? { folds: now.folds } : now))
+
+  return saved !== value
 }
 
 /** Changes only these folds, keeping what other sessions saved. */
