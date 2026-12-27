@@ -58,7 +58,9 @@ async function pollSessions($: EngineInterface): Promise<void> {
   const asOf = status.changes
   let wait = SESSIONS_MS
   try {
-    const who = await $.process.run(['biff', '--json', 'who'])
+    // Biff lists the team of the folder it runs in, and the session's shell may move.
+    const cwd = await $.session.root()
+    const who = await $.process.run(['biff', '--json', 'who'], { cwd })
     const sessions = parseSessions(who.stdout)
     status.hearSessions(sessions, new Date(await $.clock.now()), asOf)
     sessionsBackoff.reset()

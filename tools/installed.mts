@@ -57,6 +57,31 @@ try {
 
   session.start(170)
   await check('after a restart it is hidden, because a person closed it', shows(BAR))
+  await session.command('/panel')
+  await check('/panel shows it once more', shows(/▼ Lux/))
+  session.stop()
+
+  const right = { text: '2 unread' }
+  const rows = [
+    { dot: 'success', left: { text: 'plain row' }, right },
+    { dot: 'success', left: { text: 'pressed row' }, right, action: 'read' },
+    { left: { text: 'A pressed name too long for one line' }, isNested: true, action: 'go' },
+  ] as const
+  const tool = home.addTool({
+    id: 'some-tool',
+    title: 'Some tool',
+    summary: right,
+    rows: [...rows],
+  })
+  session.start(170, ['--plugin-dir', tool])
+  await check(
+    'a row that can be pressed lines up with one that cannot',
+    shows(/( +)• plain row {18}2 unread.*\n.*[^ ]\1• pressed row {16}2 unread/),
+  )
+  await check(
+    'a long pressed name wraps',
+    shows(/ {4}A pressed name too long for one l.*\n.* {4}ine/),
+  )
 } finally {
   session.stop()
   home.remove()

@@ -3,6 +3,8 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 
+import type { PanelSection } from '../plugin/types/index.d.ts'
+
 import { BUILD, CLAUDE, ROOT, TMUX, mustPass, run } from './project.mts'
 
 /** Never sent anywhere useful: it only gets a session past the sign-in screen. */
@@ -38,6 +40,33 @@ export class DisposableHome {
     writeFileSync(join(this.path, '.claude.json'), JSON.stringify(answers))
   }
 
+  /** Writes a mod that shows this section, and returns its folder. */
+  addTool(section: PanelSection): string {
+    const folder = join(this.path, 'tool')
+    const hook = `export const register = on => {
+      on('session.start', async ($, e, next) => {
+        await $.panel.put(${JSON.stringify(section)})
+        return next(e)
+      })
+    }`
+    const files = {
+      '.claude-plugin/plugin.json': JSON.stringify({
+        name: 'some-tool',
+        version: '0.1.0',
+        description: 'Shows one section',
+        dependencies: ['punt-panel@punt-panel'],
+      }),
+      'hooks/hooks.json': JSON.stringify({ modules: ['./register.js'] }),
+      'hooks/register.js': hook,
+    }
+    for (const [name, text] of Object.entries(files)) {
+      mkdirSync(dirname(join(folder, name)), { recursive: true })
+      writeFileSync(join(folder, name), text)
+    }
+
+    return folder
+  }
+
   /** Configure a local Pi session without a provider or network discovery. */
   preparePi(mode: 'fullscreen' | 'regular'): void {
     const directory = join(this.path, '.pi', 'agent')
@@ -71,7 +100,9 @@ export class DisposableHome {
 
 /** A real host session on a terminal of its own. */
 export class LiveSession {
-  readonly #socket = `punt-panel-${process.pid}`
+  /** A new one for each start: the last server may still be closing its own. */
+  #socket = ''
+  #starts = 0
   readonly #home: DisposableHome
   #isRunning = false
 
@@ -80,6 +111,8 @@ export class LiveSession {
   }
 
   start(columns: number, args: readonly string[] = [], program = CLAUDE): void {
+    this.#starts += 1
+    this.#socket = `punt-panel-${process.pid}-${this.#starts}`
     const size = ['-x', String(columns), '-y', '45']
     // A session that ends early stays on screen, so a failure can show why.
     const keep = ['set-option', '-g', 'remain-on-exit', 'on', ';']

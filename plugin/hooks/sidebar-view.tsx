@@ -2,10 +2,11 @@ import type { ElementTable, RenderElement } from 'claude-code'
 
 import type { PanelFacts, PanelRow, PanelSection, PanelText } from '../types'
 import type { OnPress } from './bar-view'
+import type { Line } from './row'
 
 import { nameOf } from './facts'
 import { gutterOf, linesOf } from './row'
-import { fit, fitPath, widthOf } from './text'
+import { fit, fitPlace, widthOf } from './text'
 import { COLORS, TEXT_COLUMNS } from './theme'
 
 /** What the sidebar shows. */
@@ -34,7 +35,6 @@ export class SidebarView {
   draw({ facts, sections, folded, height }: SidebarModel): RenderElement {
     const { Box, Text } = this.#ui
     const { folder, branch } = facts
-    const place = branch ? `${folder}:${branch}` : folder
 
     return (
       <Box flexDirection="column" height={height} paddingLeft={2} paddingRight={2}>
@@ -48,7 +48,7 @@ export class SidebarView {
           {sections.map(section => this.#section(section, folded.includes(section.id)))}
         </Box>
         <Box flexShrink={0} paddingTop={1}>
-          <Text color={COLORS.muted}>{fitPath(place, this.#width)}</Text>
+          <Text color={COLORS.muted}>{fitPlace(folder, branch, this.#width)}</Text>
         </Box>
       </Box>
     )
@@ -85,7 +85,7 @@ export class SidebarView {
         ) : (
           heading
         )}
-        {!isFolded && section.rows.map((row, i) => this.#row(section, row, i))}
+        {!isFolded && section.rows.flatMap((row, i) => this.#row(section, row, i))}
       </Box>
     )
   }
@@ -111,32 +111,36 @@ export class SidebarView {
     )
   }
 
-  #row(section: PanelSection, row: PanelRow, i: number): RenderElement {
-    const { Box, Button, Text } = this.#ui
+  /** Each line is its own button: in one that holds a Box, all would move a column right. */
+  #row(section: PanelSection, row: PanelRow, i: number): RenderElement[] {
+    const { Button } = this.#ui
     const gutter = gutterOf(section.rows)
     const { action } = row
-    const cells = (
-      <Box flexDirection="column">
-        {linesOf(row, this.#width - gutter).map(({ left, gap, right }, at) => (
-          <Text key={String(at)} wrap="truncate-end">
-            {at === 0 && row.dot ? <Text color={COLORS[row.dot]}>• </Text> : ' '.repeat(gutter)}
-            {this.#words({ ...row.left, text: left })}
-            {gap}
-            {right && this.#words({ ...row.right, text: right })}
-          </Text>
-        ))}
-      </Box>
-    )
-    if (action === undefined) return cells
+
+    return linesOf(row, this.#width - gutter).map((line, at) => {
+      const key = at === 0 ? `${section.id}:${i}` : `${section.id}:${i}:${at}`
+      const mark = at === 0 && row.dot ? '• ' : ' '.repeat(gutter)
+      const cells = this.#cells(row, line, mark)
+      if (action === undefined) return cells
+
+      return (
+        <Button key={key} plain onPress={() => this.#actions.onPress(section.id, action)}>
+          {cells}
+        </Button>
+      )
+    })
+  }
+
+  #cells(row: PanelRow, { left, gap, right }: Line, mark: string): RenderElement {
+    const { Text } = this.#ui
 
     return (
-      <Button
-        key={`${section.id}:${i}`}
-        plain
-        onPress={() => this.#actions.onPress(section.id, action)}
-      >
-        {cells}
-      </Button>
+      <Text wrap="truncate-end">
+        <Text color={COLORS[row.dot ?? 'normal']}>{mark}</Text>
+        {this.#words({ ...row.left, text: left })}
+        {gap}
+        {right && this.#words({ ...row.right, text: right })}
+      </Text>
     )
   }
 

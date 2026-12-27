@@ -15,7 +15,7 @@ test('one mod fills the sidebar and hears the press', { plugins: [tool] }, async
   expect((await ui.find({ type: 'Text', text: /claude:tty31/ }))?.text).toBe(
     `• claude:tty31${' '.repeat(15)}2 unread`,
   )
-  await ui.press({ key: 'biff:0' })
+  await ui.press({ key: 'biff:2:1' })
   await clock.advance(1)
   expect(host.toasts).toEqual(['heard read'])
   expect(await ui.find({ type: 'Text', text: /all read/ })).toBeDefined()
