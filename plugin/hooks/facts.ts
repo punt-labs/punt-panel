@@ -4,6 +4,7 @@ import { atom, read, update } from 'claude-code'
 
 import type { PanelFacts } from '../types'
 
+import { SingleFlight } from './single-flight'
 import { titleCommand, titleIn } from './title'
 
 const facts = atom(
@@ -14,6 +15,7 @@ const facts = atom(
 
 let isPlaceLost = false
 let titledPath = ''
+const titleReads = new SingleFlight()
 
 /** The parts of Claude Code's usage report that the panel shows. */
 type Usage = {
@@ -26,12 +28,17 @@ export function readFacts($: EngineInterface): Promise<PanelFacts> {
   return read($, facts)
 }
 
+/** Reads the title, one read at a time, so that a slow one cannot undo a newer one. */
+export function refreshTitle($: EngineInterface): Promise<void> {
+  return titleReads.run(() => readTitle($))
+}
+
 /**
  * Reads the session's title from its transcript, as Claude Code tells it nowhere
  * else. The first read searches all of it, later ones only the end. A title that
  * is no longer near the end is kept until the session changes.
  */
-export async function refreshTitle($: EngineInterface): Promise<void> {
+async function readTitle($: EngineInterface): Promise<void> {
   try {
     const { transcriptPath } = await $.session.info()
     const isNew = transcriptPath !== titledPath

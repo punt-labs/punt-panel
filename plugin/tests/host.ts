@@ -132,6 +132,8 @@ export class Host {
   /** The title records in each transcript, by its path. */
   readonly transcripts = new Map<string, string>()
   transcriptPath = '/first.jsonl'
+  /** While set, reading this transcript waits. */
+  slow: { path: string; until: Promise<void> } | undefined
   readonly seen: string[] = []
   readonly toasts: string[] = []
 
@@ -169,8 +171,14 @@ export class Host {
       return { value: this.cwd }
     })
     on('session.usage', () => ({ value: { startedAt: 0, context: { window: 1 }, rateLimits: [] } }))
-    on('process.run', (_, e) => {
-      if (e.argv[0] === 'sh') return finished(this.transcripts.get(e.argv.at(-2) ?? '') ?? '')
+    on('process.run', async (_, e) => {
+      if (e.argv[0] === 'sh') {
+        const path = e.argv.at(-2) ?? ''
+        const records = this.transcripts.get(path) ?? ''
+        if (this.slow?.path === path) await this.slow.until
+
+        return finished(records)
+      }
       if (this.branch === undefined) throw new Error('git is not installed')
 
       return finished(this.branch, this.gitExit)

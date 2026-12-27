@@ -72,6 +72,25 @@ test('the title follows the session, and is kept while its record is out of reac
   await ui.unmount()
 })
 
+test('a slow read of the last session does not replace the title of this one', async ($, on) => {
+  const clock = mock.clock(on)
+  new Store(on)
+  const host = new Host(on)
+  await $.session.start(START)
+  host.transcripts.set('/first.jsonl', '{"type":"ai-title","aiTitle":"Old"}')
+  host.transcripts.set('/second.jsonl', '{"type":"ai-title","aiTitle":"New"}')
+  const opened: PromiseWithResolvers<void> = Promise.withResolvers()
+  host.slow = { path: '/first.jsonl', until: opened.promise }
+  await clock.advance(5000)
+  host.transcriptPath = '/second.jsonl'
+  await clock.advance(5000)
+  opened.resolve()
+  await clock.advance(1)
+  const ui = await $.ui.mount(PANE)
+  expect(await ui.find({ type: 'Text', text: 'New' })).toBeDefined()
+  await ui.unmount()
+})
+
 test('a title that cannot be read leaves the last one', async ($, on) => {
   const clock = mock.clock(on)
   new Store(on)
