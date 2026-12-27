@@ -1,4 +1,4 @@
-import { writeFileSync } from 'node:fs'
+import { existsSync, unlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
@@ -74,7 +74,10 @@ async function switchMode(session: LiveSession, mode: 'regular' | 'fullscreen'):
   })
 }
 
-async function sidebarChoice(session: LiveSession): Promise<void> {
+async function sidebarChoice(session: LiveSession, home: DisposableHome): Promise<void> {
+  // Block writes without changing permissions or relying on the current user.
+  const blocked = join(home.path, '.pi', 'agent', 'punt-panel')
+  writeFileSync(blocked, 'blocked', { flag: 'wx' })
   await session.command('/panel')
   await session.until('sidebar hidden', () => fits(session.screen(), 144, false))
   await session.command('/reload')
@@ -82,8 +85,14 @@ async function sidebarChoice(session: LiveSession): Promise<void> {
     'hidden after reload',
     () => session.screen().includes('Reloaded keybindings') && fits(session.screen(), 144, false),
   )
+  unlinkSync(blocked)
+  const hidden = join(blocked, 'folds', '.hidden')
+  await session.until('unsaved choice retried after reload', () => existsSync(hidden))
   await session.command('/panel')
-  await session.until('sidebar restored', () => fits(session.screen(), 144, true))
+  await session.until(
+    'sidebar restored',
+    () => !existsSync(hidden) && fits(session.screen(), 144, true),
+  )
 }
 
 async function foldChoice(session: LiveSession): Promise<void> {
@@ -113,7 +122,7 @@ async function exercise(mode: 'fullscreen' | 'regular', fallback: boolean): Prom
     session.start(144, [...flags, ...load, '-e', fixture(home, fallback)], binary)
     await session.until('Pi panel startup', () => fits(session.screen(), 144, dock))
     if (dock) {
-      await sidebarChoice(session)
+      await sidebarChoice(session, home)
       await foldChoice(session)
       await switchMode(session, 'regular')
       await switchMode(session, 'fullscreen')

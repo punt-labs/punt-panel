@@ -4,6 +4,7 @@ import type { PanelSection } from '../plugin/types'
 import type { Tool } from './context'
 import type { Screen, Widget } from './dock'
 
+import { SIDEBAR_ABOVE } from '../plugin/hooks/theme'
 import { details } from './context'
 import { Dock, mounted } from './dock'
 import { choiceDirectory, Folds } from './folds'
@@ -17,7 +18,7 @@ type View = Parameters<typeof details>[0] & {
   sessionManager: { getSessionId(): string }
   ui: {
     setWidget(key: string, factory: ((screen: Screen) => Widget) | undefined): void
-    notify(text: string, level: 'warning'): void
+    notify(text: string, level: 'warning' | 'info'): void
   }
 }
 
@@ -33,7 +34,32 @@ export type Host = Pick<ExtensionAPI, 'events'> & {
 }
 
 class Place {
-  folds?: Folds
+  readonly folds: Folds
+  readonly #ui: View['ui']
+  constructor(ctx: View) {
+    this.#ui = ctx.ui
+    this.folds = choices(ctx, this)
+  }
+  notice(text: string): void {
+    this.#ui.notify(text, 'info')
+  }
+  async toggle(): Promise<void> {
+    await this.folds.choose(!this.folds.wanted)
+    if (!this.screen) {
+      const state = this.folds.wanted ? 'on' : 'off'
+      this.notice(`Sidebar ${state}. There are no sections to show yet.`)
+    } else if (!this.folds.wanted) {
+      this.notice('Sidebar off. Tools stay in the bar above the prompt. Run /panel to turn it on.')
+    } else if (this.screen.mode !== 'fullscreen') {
+      this.notice('Sidebar is on, but needs fullscreen. Choose fullscreen under /settings.')
+    } else if (this.screen.terminal.columns <= SIDEBAR_ABOVE) {
+      this.notice(
+        `Sidebar is on, and appears once the terminal is wider than ${SIDEBAR_ABOVE} columns.`,
+      )
+    } else {
+      this.notice('Sidebar on. It appears when there is room for all sections.')
+    }
+  }
   branch = ''
   screen: Screen | undefined
   #pending: AbortController | undefined
@@ -77,12 +103,12 @@ function start(pi: Host, ctx: View, read: typeof mounted, place: Place): () => v
       'warning',
     )
   }
-  const folds = choices(ctx, place)
-  place.folds = folds
+  const { folds } = place
   const storeWidget = (
     next: PanelSection[],
     update: ReturnType<typeof visibility>['update'],
   ): void => {
+    if (next.length === 0) place.screen = undefined
     ctx.ui.setWidget(
       key,
       next.length === 0
@@ -151,13 +177,12 @@ export default function panel(pi: Host, read = mounted): void {
   pi.registerCommand?.('panel', {
     description: 'Toggle the sidebar and single-line bar',
     handler: async () => {
-      const folds = place?.folds
-      if (folds) await folds.choose(!folds.wanted)
+      await place?.toggle()
     },
   })
   pi.on('session_start', (_event, ctx) => {
     stop?.()
-    place = ctx.mode === 'tui' ? new Place() : undefined
+    place = ctx.mode === 'tui' ? new Place(ctx) : undefined
     stop = place ? start(pi, ctx, read, place) : undefined
   })
   pi.on('agent_settled', (_event, ctx) => {

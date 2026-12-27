@@ -11,6 +11,13 @@ import { isId } from '../plugin/hooks/section'
 
 const hidden = '.hidden'
 
+// Pi reloads extension modules in the same process. Keep only pending choices,
+// never a session, widget, callback or timer, across that boundary.
+const key = Symbol.for('punt-panel.pending-choices.v1')
+const shared: typeof globalThis & { [key]?: Map<string, PanelUnsaved> } = globalThis
+const pending = shared[key] ?? new Map<string, PanelUnsaved>()
+shared[key] = pending
+
 /** Locate preferences without accessing them. */
 export function choiceDirectory(agent: string | undefined): string {
   return join(agent ?? join(homedir(), '.pi', 'agent'), 'punt-panel', 'folds')
@@ -29,6 +36,9 @@ export class Folds {
 
   constructor(store: string, draw: () => void, say: (text: string) => void) {
     this.#store = store
+    this.#unsaved = pending.get(store) ?? { folds: {} }
+    this.#wanted = this.#unsaved.sidebar ?? true
+    this.#ids = Object.keys(this.#unsaved.folds).filter(id => this.#unsaved.folds[id] === true)
     this.#host = {
       readFolded: () => Promise.resolve(this.#ids),
       changeFolded: change => {
@@ -38,7 +48,7 @@ export class Folds {
       },
       readUnsaved: () => Promise.resolve(this.#unsaved),
       changeUnsaved: change => {
-        this.#unsaved = change(this.#unsaved)
+        this.#remember(change(this.#unsaved))
         return Promise.resolve()
       },
       loadFolds: () => Promise.resolve({ value: this.#read().filter(isId), version: 0 }),
@@ -70,6 +80,15 @@ export class Folds {
       say,
     }
     this.#restore(new Backoff())
+  }
+
+  #remember(value: PanelUnsaved): void {
+    this.#unsaved = value
+    if (value.sidebar === undefined && Object.keys(value.folds).length === 0) {
+      pending.delete(this.#store)
+    } else {
+      pending.set(this.#store, value)
+    }
   }
 
   get wanted(): boolean {
