@@ -18,6 +18,7 @@ export const tool: Plugin = {
             action: 'read',
           },
           { left: { text: 'mesg on' } },
+          { left: { text: 'A name too long to fit on one line' }, isNested: true, action: 'read' },
         ],
       })
       const bad = await $.panel.put({ id: 'No!', title: 'x', summary: { text: '' }, rows: [] })

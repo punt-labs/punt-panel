@@ -2,6 +2,7 @@ import type { ElementTable, RenderElement } from 'claude-code'
 
 import type { PanelFacts, PanelRow, PanelSection, PanelText } from '../types'
 import type { OnPress } from './bar-view'
+import type { Line } from './row'
 
 import { nameOf } from './facts'
 import { gutterOf, linesOf } from './row'
@@ -85,7 +86,7 @@ export class SidebarView {
         ) : (
           heading
         )}
-        {!isFolded && section.rows.map((row, i) => this.#row(section, row, i))}
+        {!isFolded && section.rows.flatMap((row, i) => this.#row(section, row, i))}
       </Box>
     )
   }
@@ -111,32 +112,36 @@ export class SidebarView {
     )
   }
 
-  #row(section: PanelSection, row: PanelRow, i: number): RenderElement {
-    const { Box, Button, Text } = this.#ui
+  /** Each line is its own button: in one that holds a Box, all would move a column right. */
+  #row(section: PanelSection, row: PanelRow, i: number): RenderElement[] {
+    const { Button } = this.#ui
     const gutter = gutterOf(section.rows)
     const { action } = row
-    const cells = (
-      <Box flexDirection="column">
-        {linesOf(row, this.#width - gutter).map(({ left, gap, right }, at) => (
-          <Text key={String(at)} wrap="truncate-end">
-            {at === 0 && row.dot ? <Text color={COLORS[row.dot]}>• </Text> : ' '.repeat(gutter)}
-            {this.#words({ ...row.left, text: left })}
-            {gap}
-            {right && this.#words({ ...row.right, text: right })}
-          </Text>
-        ))}
-      </Box>
-    )
-    if (action === undefined) return cells
+
+    return linesOf(row, this.#width - gutter).map((line, at) => {
+      const key = at === 0 ? `${section.id}:${i}` : `${section.id}:${i}:${at}`
+      const mark = at === 0 && row.dot ? '• ' : ' '.repeat(gutter)
+      const cells = this.#cells(row, line, mark)
+      if (action === undefined) return cells
+
+      return (
+        <Button key={key} plain onPress={() => this.#actions.onPress(section.id, action)}>
+          {cells}
+        </Button>
+      )
+    })
+  }
+
+  #cells(row: PanelRow, { left, gap, right }: Line, mark: string): RenderElement {
+    const { Text } = this.#ui
 
     return (
-      <Button
-        key={`${section.id}:${i}`}
-        plain
-        onPress={() => this.#actions.onPress(section.id, action)}
-      >
-        {cells}
-      </Button>
+      <Text wrap="truncate-end">
+        <Text color={COLORS[row.dot ?? 'normal']}>{mark}</Text>
+        {this.#words({ ...row.left, text: left })}
+        {gap}
+        {right && this.#words({ ...row.right, text: right })}
+      </Text>
     )
   }
 

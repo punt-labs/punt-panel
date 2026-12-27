@@ -12,17 +12,20 @@ class FakeBiff {
   isTaking = true
   lists = 0
   readonly calls: unknown[] = []
+  readonly folders: unknown[] = []
   answer: 'ok' | 'error' | 'down' = 'ok'
 
   constructor(on: On) {
     on('session.id', () => ({ value: 'abc' }))
+    on('session.root', () => ({ value: '/work' }))
     on('fs.read', () => {
       if (!this.isFileThere) throw new Error('ENOENT')
 
       return { value: '{"user":"me","tty_name":"t","repo":"r","count":1}' }
     })
-    on('process.run', () => {
+    on('process.run', (_, e) => {
       this.lists += 1
+      this.folders.push(e.init?.cwd)
       if (!this.isListed) throw new Error('biff is not installed')
       const me = { user: 'me', tty_name: 't', repo: 'r', biff_enabled: this.isTaking }
 
@@ -46,6 +49,15 @@ test('the online count keeps updating after the panel refuses a section', async 
   await clock.advance(200_000)
   expect(biff.lists).toBeGreaterThan(2)
   expect(panel.lines).toEqual(['me:t', 'mesg on', '1 session online'])
+})
+
+test('sessions are counted where Claude Code started, wherever its shell went', async ($, on) => {
+  const clock = mock.clock(on)
+  new FakePanel(on)
+  const biff = new FakeBiff(on)
+  await $.session.start(START)
+  await clock.advance(1)
+  expect(biff.folders).toEqual(['/work'])
 })
 
 test('an unchanged section is sent only once', async ($, on) => {

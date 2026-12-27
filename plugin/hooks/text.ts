@@ -57,11 +57,15 @@ export function wrap(text: string, width: number): string[] {
   return [...lines, line]
 }
 
-/** Keeps the end of a path, which is the part that tells two apart. */
+/** Keeps the end of a `folder:branch`, from the start of a folder's name if one fits. */
 export function fitPath(path: string, width: number): string {
   if (widthOf(path) <= width) return path
   const kept = [...graphemes.segment(path)].map(one => one.segment)
   while (kept.length > 0 && widthOf(kept.join('')) > width - 1) kept.shift()
+  const end = kept.join('')
+  const colon = end.indexOf(':')
+  const slash = end.indexOf('/')
+  const isInFolder = !path.includes(':') || slash < colon
 
-  return `…${kept.join('')}`
+  return `…${isInFolder ? end.slice(Math.max(0, slash)) : end}`
 }

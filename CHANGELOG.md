@@ -26,6 +26,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- The count of Biff sessions changed when the session's shell moved to another
+  folder. It now stays with the folder Claude Code started in.
+- A long folder path is cut at a folder name, not inside one.
 - The Lux section counted every window on the display. It now shows this
   session's own, by name.
 - Names of Lux scenes are indented, and long ones wrap, as in OpenCode.
