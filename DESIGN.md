@@ -47,12 +47,15 @@ matches its wording, spacing and colors.
 3. **Closing with `✕` means off.** `/panel` turns it back on. Where there is no
    room for the sidebar, `/panel` switches the saved choice between on and off.
 4. **Retries never stop.** They start at half a second and slow to 30 seconds.
-5. **Controls change the tool's own setting.** `mesg on/off` is Biff's setting,
-   not a copy. It stands where OpenCode shows Wake, which Claude Code lacks.
-6. **Biff's `mesg` state is read from its session list.** The status file keeps
+5. **Controls change the tool's own setting.** `Wake on/off` has OpenCode's
+   wording. In Claude Code it is Biff's `/mesg` setting: while it is off, Biff
+   sends no events that start a turn, and mail waits in the inbox.
+6. **Biff's `/mesg` state is read from its session list.** The status file keeps
    the old value after a change.
-7. **Lux counts every scene on the display.** Its list does not say which scenes
-   belong to this session.
+7. **Lux shows only this session's scenes.** Its list has everyone's, so each is
+   looked up over this session's connection, which finds only its own.
+8. **The heading is read from the transcript.** Claude Code does not give a mod
+   the session's title. A name set with `/rename` wins over the one Claude gives.
 
 ## Development
 

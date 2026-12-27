@@ -49,6 +49,8 @@ try {
   await check('a narrow terminal gets the bar', shows(BAR))
   session.resize(170)
   await check('a wide one gets the sidebar back', shows(SIDEBAR))
+  await session.command('/rename panel check')
+  await check('the heading follows a rename', shows(/│ +panel check\s*\n/))
   session.click('▼ Biff')
   await check('a click folds a section', shows(/▶ Biff \(unavailable\)/))
   session.click('✕')

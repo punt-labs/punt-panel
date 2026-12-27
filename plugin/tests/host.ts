@@ -108,6 +108,12 @@ export function hold(store: Store, key: string): () => void {
   }
 }
 
+/** What a finished command reports. */
+const finished = (stdout: string, exitCode = 0) =>
+  ({
+    value: { exitCode, stdout, stderr: '', isStdoutTruncated: false, isStderrTruncated: false },
+  }) as const
+
 /** Claude Code with room for one pane. `isAsked` says whether an open is placed. */
 export class Host {
   isOpen = false
@@ -123,6 +129,11 @@ export class Host {
   commandFailures = 0
   readonly logs: string[] = []
   cwd = '/home/me/work'
+  /** The title records in each transcript, by its path. */
+  readonly transcripts = new Map<string, string>()
+  transcriptPath = '/first.jsonl'
+  /** While set, reading this transcript waits. */
+  slow: { path: string; until: Promise<void> } | undefined
   readonly seen: string[] = []
   readonly toasts: string[] = []
 
@@ -153,26 +164,24 @@ export class Host {
     })
     on('session.start', (_, e) => ({ cwd: e.cwd }))
     on('session.measure', (_, e) => ({ changed: e.changed }))
-    on('classic.SessionStart', () => ({}))
-    on('classic.UserPromptSubmit', () => ({}))
+    on('session.info', () => ({ value: { transcriptPath: this.transcriptPath } }))
     on('session.cwd', () => {
       if (!this.isPlaceKnown) throw new Error('host busy')
 
       return { value: this.cwd }
     })
     on('session.usage', () => ({ value: { startedAt: 0, context: { window: 1 }, rateLimits: [] } }))
-    on('process.run', () => {
+    on('process.run', async (_, e) => {
+      if (e.argv[0] === 'sh') {
+        const path = e.argv.at(-2) ?? ''
+        const records = this.transcripts.get(path) ?? ''
+        if (this.slow?.path === path) await this.slow.until
+
+        return finished(records)
+      }
       if (this.branch === undefined) throw new Error('git is not installed')
 
-      return {
-        value: {
-          exitCode: this.gitExit,
-          stdout: this.branch,
-          stderr: '',
-          isStdoutTruncated: false,
-          isStderrTruncated: false,
-        },
-      }
+      return finished(this.branch, this.gitExit)
     })
   }
 

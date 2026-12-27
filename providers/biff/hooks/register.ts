@@ -80,7 +80,7 @@ function openInbox($: EngineInterface): void {
   })
 }
 
-async function toggleMessages($: EngineInterface): Promise<void> {
+async function toggleWake($: EngineInterface): Promise<void> {
   const enabled = !status.isTaking
   const result = await $.mcp.call(SERVER, 'mesg', { enabled }).catch(() => ({ isError: true }))
   if (result.isError) {
@@ -103,7 +103,7 @@ export const register: Register = on => {
 
   on('panel.press', { section: 'biff' }, async ($, e, next) => {
     if (e.action === 'read') openInbox($)
-    else if (e.action === 'mesg') await toggleMessages($)
+    else if (e.action === 'wake') await toggleWake($)
     else return next(e)
 
     return { value: { isHandled: true } }

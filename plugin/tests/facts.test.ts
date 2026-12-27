@@ -48,17 +48,60 @@ test('a folder that cannot be read keeps the last one, and is logged once', asyn
   await ui.unmount()
 })
 
-test('the title follows the session', async ($, on) => {
-  mock.clock(on)
+test('the title follows the session, and is kept while its record is out of reach', async ($, on) => {
+  const clock = mock.clock(on)
   new Store(on)
-  new Host(on)
+  const host = new Host(on)
+  const name = (customTitle: string) => {
+    host.transcripts.set('/first.jsonl', JSON.stringify({ type: 'custom-title', customTitle }))
+  }
+  name('First')
+  await $.session.start(START)
   const ui = await $.ui.mount(PANE)
-  await $.classic.SessionStart({ source: 'startup', session_title: 'First' })
-  expect(await ui.find({ type: 'Text', text: 'First' })).toBeDefined()
-  await $.classic.UserPromptSubmit({ prompt: 'hi', session_title: 'Second' })
-  expect(await ui.find({ type: 'Text', text: 'Second' })).toBeDefined()
-  await $.classic.UserPromptSubmit({ prompt: 'hi' })
-  expect(await ui.find({ type: 'Text', text: 'Second' })).toBeDefined()
+  const shows = async (text: string) => {
+    await clock.advance(5000)
+    expect(await ui.find({ type: 'Text', text })).toBeDefined()
+  }
+  await shows('First')
+  name('Renamed')
+  await shows('Renamed')
+  host.transcripts.clear()
+  await shows('Renamed')
+  host.transcriptPath = '/second.jsonl'
+  await shows('work')
+  await ui.unmount()
+})
+
+test('a slow read of the last session does not replace the title of this one', async ($, on) => {
+  const clock = mock.clock(on)
+  new Store(on)
+  const host = new Host(on)
+  await $.session.start(START)
+  host.transcripts.set('/first.jsonl', '{"type":"ai-title","aiTitle":"Old"}')
+  host.transcripts.set('/second.jsonl', '{"type":"ai-title","aiTitle":"New"}')
+  const opened: PromiseWithResolvers<void> = Promise.withResolvers()
+  host.slow = { path: '/first.jsonl', until: opened.promise }
+  await clock.advance(5000)
+  host.transcriptPath = '/second.jsonl'
+  await clock.advance(5000)
+  opened.resolve()
+  await clock.advance(1)
+  const ui = await $.ui.mount(PANE)
+  expect(await ui.find({ type: 'Text', text: 'New' })).toBeDefined()
+  await ui.unmount()
+})
+
+test('a title that cannot be read leaves the last one', async ($, on) => {
+  const clock = mock.clock(on)
+  new Store(on)
+  const host = new Host(on)
+  host.transcripts.set('/first.jsonl', '{"type":"ai-title","aiTitle":"Fix login"}')
+  await $.session.start(START)
+  host.transcripts.set('/first.jsonl', '{"type":"ai-title",')
+  await clock.advance(5000)
+  const ui = await $.ui.mount(PANE)
+  expect(await ui.find({ type: 'Text', text: 'Fix login' })).toBeDefined()
+  expect(host.logs.length).toBe(1)
   await ui.unmount()
 })
 

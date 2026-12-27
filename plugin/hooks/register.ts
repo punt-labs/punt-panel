@@ -4,7 +4,7 @@ import type { Edit } from './tools'
 
 import { addCommand } from './command'
 import { drawBar, drawSidebar } from './drawing'
-import { refreshPlace, refreshUsage, setTitle, setUsage } from './facts'
+import { refreshPlace, refreshTitle, refreshUsage, setUsage } from './facts'
 import {
   PANE,
   closeByHand,
@@ -53,24 +53,13 @@ function addPanel(on: On): void {
 function followSession(on: On): void {
   on('session.start', async ($, e, next) => {
     await addCommand($)
-    // Each is read again later: the place every 5 seconds, usage every turn.
+    // Each is read again later: place and title every 5 seconds, usage every turn.
     $.clock.every(PLACE_MS, () => {
       void refreshPlace($)
+      void refreshTitle($)
     })
     await restore($)
-    await Promise.allSettled([refreshPlace($), refreshUsage($)])
-
-    return next(e)
-  })
-
-  on('classic.SessionStart', async ($, e, next) => {
-    await setTitle($, e.session_title)
-
-    return next(e)
-  })
-
-  on('classic.UserPromptSubmit', async ($, e, next) => {
-    await setTitle($, e.session_title)
+    await Promise.allSettled([refreshPlace($), refreshTitle($), refreshUsage($)])
 
     return next(e)
   })
