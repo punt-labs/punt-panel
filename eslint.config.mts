@@ -22,7 +22,7 @@ import { SHARED } from './pi/shared.mts'
  */
 export const LAYERS = [
   ['theme', 'text', 'backoff', 'single-flight'],
-  ['row', 'terminal', 'section', 'command'],
+  ['row', 'terminal', 'section', 'command', 'saved-choices'],
   ['bar', 'mcp', 'choices', 'facts'],
   ['bar-view', 'sidebar', 'tools'],
   ['sidebar-view'],
