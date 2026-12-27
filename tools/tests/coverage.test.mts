@@ -3,6 +3,7 @@ import { test } from 'node:test'
 
 import { problems } from '../baseline.mts'
 import { addHits, splitOutput } from '../hits.mts'
+import { captureOutput } from '../project.mts'
 
 const NONE = { statements: 0, branches: 0, functions: 0 }
 const HERE = { start: { line: 1, column: 0 }, end: { line: 1, column: 1 } }
@@ -25,6 +26,21 @@ void test('hits are taken out of the output and counted once', () => {
   const file = oneFile()
   addHits({ 'a.ts': file }, hits)
   assert.deepEqual([file.s, file.b], [{ 0: 1 }, { 0: [0, 1] }])
+})
+
+void test('diagnostics cannot split a coverage record across output chunks', () => {
+  const output = captureOutput()
+  const record = Buffer.from('@@COV 雪.ts s 0')
+  const split = Buffer.byteLength('@@COV ') + 1
+  output.stdout(record.subarray(0, split))
+  output.stderr(Buffer.from('diagnostic'))
+  output.stdout(record.subarray(split))
+  const { hits, text } = splitOutput(output.text())
+  assert.deepEqual([...hits], ['@@COV 雪.ts s 0'])
+  const file = oneFile()
+  addHits({ '雪.ts': file }, hits)
+  assert.equal(file.s[0], 1)
+  assert.equal(text, 'diagnostic')
 })
 
 void test('a hit that fits no counter stops the gate', () => {
