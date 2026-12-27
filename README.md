@@ -1,6 +1,6 @@
 # punt-panel
 
-One sidebar for every Punt Labs tool in Claude Code, modeled on OpenCode's.
+One sidebar for Punt Labs tools in Claude Code and Pi, modeled on OpenCode's.
 
 In a fullscreen terminal wider than 120 columns, tools show in a sidebar on the
 right. Anywhere else they share one line above the prompt:
@@ -9,10 +9,29 @@ right. Anywhere else they share one line above the prompt:
 MCP 21 active · Biff 2 unread · Lux connected
 ```
 
-A press does the same thing in both forms. punt-panel does all the drawing;
-tools send it data and answer presses.
+The panel owns the layout. Tools send it data. In Claude Code they also
+answer presses, with the same action in both forms.
 
-## Use
+## Pi preview
+
+From the repository root, start `pi -e .` to load the local extension. It
+stays out of the way until another Pi extension sends a section. The first
+version displays sections only. The sample Biff and Lux data are in the tests,
+not in your session. Presses, folding and the real providers come later.
+
+In fullscreen, the sidebar reserves 42 columns without covering the editor.
+A terminal too short for all sections gets the one-line bar instead. If Pi
+cannot supply its current layout, the panel explains once and uses the bar.
+Regular mode always uses the bar. `make test-pi-live` checks
+both layouts and the fallback in a private Pi terminal.
+
+Listen for `punt-panel:ready` and publish the current section both on startup
+and when the panel asks. Send `punt-panel:section` with `{ session, section }`
+to add or replace a section, or `{ session, id }` to remove it. `session` is
+`ctx.sessionManager.getSessionId()`. Use the same `PanelSection` data as
+Claude Code; the panel chooses between the summary and rows.
+
+## Claude Code use
 
 - `/panel` shows or hides the sidebar. Closing it with `✕` counts as hiding.
 - Press a heading to fold its section.
@@ -21,7 +40,7 @@ tools send it data and answer presses.
 Claude Code places a sidebar nobody asked for only from 144 columns. Between
 121 and 143, run `/panel` once; after that it appears from 121 by itself.
 
-## Install
+## Install in Claude Code
 
 Needs Claude Code 2.1.358 or later.
 
@@ -32,7 +51,7 @@ Needs Claude Code 2.1.358 or later.
 /plugin install punt-panel-lux@punt-panel
 ```
 
-## Add a tool
+## Add a Claude Code tool
 
 List `punt-panel` under `dependencies` in the tool's `plugin.json`. Then send a
 section whenever something changes, and answer its presses:

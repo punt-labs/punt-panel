@@ -2,6 +2,7 @@
   "extends": "../tsconfig.base.json",
   "compilerOptions": {
     "types": ["node"],
+    "lib": ["es2023", "es2024.promise", "dom", "dom.iterable"],
     "allowImportingTsExtensions": true,
     "paths": { "claude-code": ["./types/claude-code.d.ts"] }
   },

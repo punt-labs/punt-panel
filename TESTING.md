@@ -14,7 +14,8 @@ Claude Code version come from the Nix shell, so both get the same results.
 | `make spelling` | Code and docs are spelled correctly | `cspell.json` holds our own words |
 | `make typecheck` | Mods, tests and tools, against the engine's own types; Pi's code against a stand-in for them | `tsconfig.json`, `tools/tsconfig.json`, `pi/tsconfig.json` |
 | `make validate` | Claude Code accepts each mod | |
-| `make test-pi` | The modules shared with Pi load and work without Claude Code, in the loader Pi uses | `pi/tests` |
+| `make test-pi` | Shared modules, Pi layout, session isolation and fallback under the loader Pi uses | `pi/tests` |
+| `make test-pi-live` | A pinned Pi keeps the draft and switches between sidebar and bar; a failing layout reader gives one warning | `tools/pi-installed.mts` |
 | `make test-tools` | The coverage and release tools themselves | `tools/tests` |
 | `make workflows` | The GitHub workflows are valid, and not written in a way known to be unsafe | `.github/workflows`, `.github/zizmor.yml` |
 | `make secrets` | No commit, merges included, holds a key or password that Gitleaks recognizes | `.gitleaks.toml` |
