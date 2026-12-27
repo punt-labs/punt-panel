@@ -1,0 +1,9 @@
+{
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["node"],
+    "allowImportingTsExtensions": true,
+    "paths": { "claude-code": ["./types/claude-code.d.ts"] }
+  },
+  "include": ["."]
+}

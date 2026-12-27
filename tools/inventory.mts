@@ -6,6 +6,7 @@ import ts from 'typescript'
 import { z } from 'zod'
 
 import { LAYERS } from '../eslint.config.mts'
+import { SHARED } from '../pi/shared.mts'
 import { MODS, ROOT, mustPass, readJson, run, versions } from './project.mts'
 
 /** The files each mod writes for itself. Any other name that two mods share is a copy. */
@@ -16,6 +17,15 @@ const PLACES = /^(hooks\/[^/]+\.tsx?|tests\/[^/]+\.tsx?|types\/index\.d\.ts)$/
 
 /** How a mod's hooks may spell an import. LAYERS and the copies rely on it. */
 const IMPORTS = /^(claude-code|punt-panel|\.\/[a-z-]+|\.\.\/types)$/
+
+/** What Pi hands to an extension. Its docs want these as peers at `*`, never bundled. */
+const PI_PEERS = z.enum([
+  '@earendil-works/pi-agent-core',
+  '@earendil-works/pi-ai',
+  '@earendil-works/pi-coding-agent',
+  '@earendil-works/pi-tui',
+  'typebox',
+])
 
 /** Comments that tell the spelling, Markdown, format, unused or workflow check to skip. */
 const SWITCH =
@@ -39,7 +49,7 @@ assert.ok(code.length > 0, 'No source files found')
 // Every source file is type-checked.
 const tsc = join(ROOT, 'node_modules/typescript/bin/tsc')
 const programs = await Promise.all(
-  ['tsconfig.json', 'tools/tsconfig.json'].map(project =>
+  ['tsconfig.json', 'tools/tsconfig.json', 'pi/tsconfig.json'].map(project =>
     lines(process.execPath, [tsc, '--listFilesOnly', '-p', project]),
   ),
 )
@@ -73,6 +83,13 @@ assert.deepEqual(
   'LAYERS in eslint.config.mts',
 )
 
+// Every shared module is there, so its rule applies to something.
+assert.deepEqual(
+  SHARED.filter(name => !modules.includes(name)),
+  [],
+  'SHARED in pi/shared.mts',
+)
+
 // The marketplace lists every mod.
 const manifest = /^(.+)\/\.claude-plugin\/plugin\.json$/
 const mods = listed.flatMap(file => manifest.exec(file)?.[1] ?? [])
@@ -83,13 +100,19 @@ assert.equal(new Set(versions().values()).size, 1, 'Versions in package.json and
 
 // Every package is pinned, so two installs a day apart are the same.
 const pins = z.record(z.string(), z.string().regex(/^\d+\.\d+\.\d+$/))
-z.object({
+const packages = z.object({
   dependencies: z.undefined().optional(),
   optionalDependencies: z.undefined().optional(),
-  peerDependencies: z.undefined().optional(),
+  peerDependencies: z.partialRecord(PI_PEERS, z.literal('*')).default({}),
   devDependencies: pins,
   overrides: pins,
-}).parse(readJson('package.json'))
+})
+const { devDependencies, peerDependencies } = packages.parse(readJson('package.json'))
+assert.deepEqual(
+  Object.keys(peerDependencies).filter(name => !Object.hasOwn(devDependencies, name)),
+  [],
+  'Peers without a pinned version in devDependencies',
+)
 
 // No file switches a check off for itself. ESLint refuses that on its own.
 const present = listed.filter(file => !deleted.has(file) && !file.startsWith('.punt-labs/'))

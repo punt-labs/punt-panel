@@ -1,6 +1,6 @@
 NPM := npm run --silent
 
-.PHONY: help check check-plugins inventory unused spelling check-lint check-test secrets secrets-staged workflows audit release-notes validate lint typecheck types test test-tools coverage \
+.PHONY: help check check-plugins inventory unused spelling check-lint check-test secrets secrets-staged workflows audit release-notes validate lint typecheck types test test-tools test-pi coverage \
         test-live format format-check docs
 
 help: ## Show this help
@@ -12,7 +12,7 @@ check-lint: format-check lint inventory typecheck unused spelling validate workf
 
 check-plugins: check-lint check-test ## The name every Punt Labs repo uses for these checks
 
-check-test: test test-tools coverage test-live ## Run the code
+check-test: test test-tools test-pi coverage test-live ## Run the code
 
 node_modules: package-lock.json
 	npm ci --ignore-scripts
@@ -50,6 +50,9 @@ test: node_modules ## Run each mod's tests in the real engine
 
 test-tools: node_modules ## Test the coverage and release tools
 	$(NPM) test:tools
+
+test-pi: node_modules ## Test what Pi runs, without Claude Code
+	$(NPM) test:pi
 
 coverage: node_modules ## Measure coverage and compare it with coverage.json
 	$(NPM) coverage

@@ -16,6 +16,7 @@
     "CDPATH",
     "diffutils",
     "dont",
+    "earendil",
     "elif",
     "envrc",
     "fetchurl",
@@ -33,6 +34,7 @@
     "shellcheck",
     "stdenv",
     "toplevel",
+    "typebox",
     "undrawn",
     "zizmor"
   ]

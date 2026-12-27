@@ -14,6 +14,10 @@ matches its wording, spacing and colors.
    every tool says it alike.
 4. **Each tool's section is a separate mod.** The Biff and Lux ones live in this
    repo until their own plugins take them over.
+5. **Claude Code and Pi share modules, not copies.** The shared ones, listed in
+   `pi/shared.mts`, stay in `plugin/hooks/`, because Claude Code installs
+   `plugin/` alone. Pi installs the whole repository, so `pi/` imports them from
+   there. They know nothing of Claude Code, and a check keeps it so.
 
 ## Look
 
