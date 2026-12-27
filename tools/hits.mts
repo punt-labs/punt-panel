@@ -50,6 +50,15 @@ export const test = (name: string, ...rest: any[]): void => {
 }
 `
 
+/** Loaded before Pi's tests: writes the counters of its process when that ends. */
+export const WRITER = `import { writeFileSync } from 'node:fs'
+
+process.on('exit', () => {
+  const file = new URL(\`reports/\${process.pid}.json\`, import.meta.url)
+  writeFileSync(file, JSON.stringify(globalThis.__coverage__ ?? {}))
+})
+`
+
 /** Splits test output into the hits and the lines meant for people. */
 export function splitOutput(output: string): { hits: Set<string>; text: string } {
   const lines = output.split('\n')

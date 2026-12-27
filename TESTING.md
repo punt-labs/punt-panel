@@ -76,7 +76,7 @@ ones Pi supplies, as peers, each pinned in `devDependencies` too. npm never runs
 ## Coverage
 
 The test kit cannot measure coverage, so `make coverage` copies each mod, adds
-counters and runs its tests on the copy. A new gap fails the check. So does a
+counters and runs its tests on the copy. It does the same for `pi/`. A new gap fails the check. So does a
 closed one, until `coverage.json` records it. Raising a number there is a choice
 for the reviewer. Code that runs is not proof that a test would notice it break,
 so break it once and see. A page per file is written to
