@@ -2,8 +2,9 @@ import type { EngineInterface } from 'claude-code'
 
 import { atom, read, update } from 'claude-code'
 
-import { Backoff } from './backoff'
-import { SingleFlight } from './single-flight'
+import type { ChoiceHost } from './saved-choices'
+
+import { SavedChoices } from './saved-choices'
 
 const SIDEBAR = 'sidebar'
 const FOLDED = 'folded'
@@ -21,19 +22,33 @@ const unsaved = atom(
   { shape: 'unsaved-1' },
 )
 
-type Folds = Readonly<Record<string, boolean>>
+const choices = new SavedChoices()
 
-const saving = new SingleFlight()
-const backoff = new Backoff()
-let isRetrying = false
-let folding = Promise.resolve()
-let isKnown = false
-let sidebarChoices = 0
-let foldChoices = 0
+/** Claude Code's session and store. The engine wants every call spelled out. */
+function hostOf($: EngineInterface): ChoiceHost {
+  return {
+    readFolded: () => read($, folded),
+    changeFolded: change => update($, folded, change),
+    changeWanted: change => update($, isWanted, change),
+    readUnsaved: () => read($, unsaved),
+    changeUnsaved: change => update($, unsaved, change),
+    loadSidebar: () => $.store.get(SIDEBAR),
+    saveSidebar: value => $.store.set(SIDEBAR, value),
+    loadFolds: () => $.store.get(FOLDED, { isVersioned: true }),
+    saveFolds: async (ids, version) =>
+      (await $.store.set(FOLDED, ids, { ifVersion: version })).isSet,
+    later: (ms, task) => {
+      $.clock.after(ms, task)
+    },
+    say: text => {
+      $.ui.toast(text)
+    },
+  }
+}
 
 /** False until the saved choice is read or a person makes one. */
 export function isChoiceKnown(): boolean {
-  return isKnown
+  return choices.isKnown
 }
 
 /** Whether the person wants the sidebar. */
@@ -47,116 +62,16 @@ export function readFolded($: EngineInterface): Promise<string[]> {
 }
 
 /** Applies at once, even when saving fails; the save is retried. */
-export async function chooseSidebar($: EngineInterface, value: boolean): Promise<void> {
-  await update($, unsaved, now => ({ ...now, sidebar: value }))
-  // Counted once it can be read: a load that starts now must find it.
-  sidebarChoices += 1
-  await update($, isWanted, () => value)
-  isKnown = true
-  void save($)
+export function chooseSidebar($: EngineInterface, value: boolean): Promise<void> {
+  return choices.chooseSidebar(hostOf($), value)
 }
 
 /** Folds or unfolds a section. One at a time, so that two quick presses are two. */
 export function toggleFold($: EngineInterface, id: string): Promise<void> {
-  const mine = folding.then(() => toggleOnce($, id))
-  folding = mine.catch(() => undefined)
-
-  return mine
-}
-
-async function toggleOnce($: EngineInterface, id: string): Promise<void> {
-  const isFolded = !(await read($, folded)).includes(id)
-  await update($, unsaved, now => ({ ...now, folds: { ...now.folds, [id]: isFolded } }))
-  foldChoices += 1
-  await update($, folded, ids => withFolds(ids, { [id]: isFolded }))
-  void save($)
+  return choices.toggleFold(hostOf($), id)
 }
 
 /** Takes the saved choices, except where a newer one is unsaved. Rejects if it cannot. */
-export async function loadChoices($: EngineInterface): Promise<void> {
-  await loadSidebar($)
-  await loadFolds($)
-  void save($)
-}
-
-async function loadSidebar($: EngineInterface): Promise<void> {
-  const before = sidebarChoices
-  const wanted = (await read($, unsaved)).sidebar ?? (await $.store.get(SIDEBAR))
-  if (typeof wanted === 'boolean') {
-    await update($, isWanted, now => (sidebarChoices === before ? wanted : now))
-  }
-  isKnown = true
-}
-
-async function loadFolds($: EngineInterface): Promise<void> {
-  let before: number
-  do {
-    before = foldChoices
-    const { folds } = await read($, unsaved)
-    const ids = withFolds(idsIn(await $.store.get(FOLDED)), folds)
-    await update($, folded, now => (foldChoices === before ? ids : now))
-  } while (foldChoices !== before)
-}
-
-/** Saves what is unsaved, trying again until it lands. */
-function save($: EngineInterface): Promise<void> {
-  return saving.run(async () => {
-    try {
-      await saveOnce($)
-      backoff.reset()
-    } catch {
-      retrySave($)
-    }
-  })
-}
-
-function retrySave($: EngineInterface): void {
-  if (backoff.isFresh) {
-    $.ui.toast('Panel choice applied but not saved yet. A restart may undo it. Retrying.')
-  }
-  // One retry waits at a time, or each new choice would add another chain.
-  if (isRetrying) return
-  isRetrying = true
-  $.clock.after(backoff.next(), () => {
-    isRetrying = false
-    void save($)
-  })
-}
-
-async function saveOnce($: EngineInterface): Promise<void> {
-  const { sidebar, folds } = await read($, unsaved)
-  if (sidebar !== undefined) {
-    await $.store.set(SIDEBAR, sidebar)
-    await update($, unsaved, now => (now.sidebar === sidebar ? { folds: now.folds } : now))
-  }
-  if (Object.keys(folds).length === 0) return
-  await saveFolds($, folds)
-  await update($, unsaved, now => ({ ...now, folds: withoutSaved(now.folds, folds) }))
-}
-
-/** Changes only these folds, keeping what other sessions saved. */
-async function saveFolds($: EngineInterface, folds: Folds): Promise<void> {
-  let isSaved: boolean
-  do {
-    const held = await $.store.get(FOLDED, { isVersioned: true })
-    const ids = withFolds(idsIn(held.value), folds)
-    const answer = await $.store.set(FOLDED, ids, { ifVersion: held.version })
-    isSaved = answer.isSet
-  } while (!isSaved)
-}
-
-function idsIn(value: unknown): string[] {
-  return Array.isArray(value) ? value.filter(id => typeof id === 'string') : []
-}
-
-function withFolds(ids: readonly string[], folds: Folds): string[] {
-  const kept = ids.filter(id => folds[id] !== false)
-  const added = Object.keys(folds).filter(id => folds[id] === true && !ids.includes(id))
-
-  return [...kept, ...added]
-}
-
-/** The folds chosen since `saved` was read. */
-function withoutSaved(folds: Folds, saved: Folds): Record<string, boolean> {
-  return Object.fromEntries(Object.entries(folds).filter(([id, is]) => saved[id] !== is))
+export function loadChoices($: EngineInterface): Promise<void> {
+  return choices.load(hostOf($))
 }

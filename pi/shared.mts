@@ -12,4 +12,5 @@ export const SHARED = [
   'section',
   'bar',
   'mcp',
+  'saved-choices',
 ]

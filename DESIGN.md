@@ -18,6 +18,9 @@ matches its wording, spacing and colors.
    `pi/shared.mts`, stay in `plugin/hooks/`, because Claude Code installs
    `plugin/` alone. Pi installs the whole repository, so `pi/` imports them from
    there. They know nothing of Claude Code, and a check keeps it so.
+6. **The rules for saved choices are shared; where they are kept is not.**
+   `saved-choices.ts` decides what wins, what is saved and when to retry. Each
+   program gives it a `ChoiceHost`: its own session, store, clock and message.
 
 ## Look
 
