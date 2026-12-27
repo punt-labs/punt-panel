@@ -1,16 +1,23 @@
 import libCoverage from 'istanbul-lib-coverage'
 import libReport from 'istanbul-lib-report'
-import reports from 'istanbul-reports'
+import reporters from 'istanbul-reports'
+import { globSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { z } from 'zod'
 
 import type { Gaps } from './baseline.mts'
 
 import { baseline, problems } from './baseline.mts'
 import { addHits, splitOutput } from './hits.mts'
-import { instrument } from './instrument.mts'
+import { instrument, instrumentPi } from './instrument.mts'
 import { BUILD, CLAUDE, MODS, mustPass, readJson, run } from './project.mts'
 
 const known = baseline.parse(readJson('coverage.json'))
+
+/** What a process wrote about its counters. */
+const report = z.custom<libCoverage.CoverageMapData>(
+  value => typeof value === 'object' && value !== null,
+)
 
 type Coverage = { mod: string; map: libCoverage.CoverageMap; found: string[] }
 
@@ -22,8 +29,28 @@ async function measure(mod: string): Promise<Coverage> {
   mustPass(`coverage of ${mod}`, { code, output: text })
   if (!/^ [1-9]\d* pass$/m.test(text)) throw new Error(`${mod}: no test ran\n${text}`)
   addHits(files, hits)
-  const map = libCoverage.createCoverageMap(files)
 
+  return compare(mod, libCoverage.createCoverageMap(files))
+}
+
+/** The same for Pi's code, whose tests run in Node. */
+async function measurePi(): Promise<Coverage> {
+  const { copy, reports, files } = instrumentPi()
+  const loaders = ['--import', 'jiti/register', '--import', join(copy, 'report.mjs')]
+  const tests = join(copy, 'pi/tests/*.test.ts')
+  mustPass('coverage of pi', await run(process.execPath, [...loaders, '--test', tests]))
+  const written = globSync(join(reports, '*.json'))
+  if (written.length === 0) throw new Error('pi: no test ran')
+  const map = libCoverage.createCoverageMap(files)
+  for (const file of written) {
+    const counters: unknown = JSON.parse(readFileSync(file, 'utf8'))
+    map.merge(report.parse(counters))
+  }
+
+  return compare('pi', map)
+}
+
+function compare(mod: string, map: libCoverage.CoverageMap): Coverage {
   return { mod, map, found: [...untouched(map), ...problems(gapsIn(map), known[mod])] }
 }
 
@@ -45,12 +72,12 @@ function untouched(map: libCoverage.CoverageMap): string[] {
     .map(file => `${file} is never run`)
 }
 
-const results = await Promise.all(MODS.map(mod => measure(mod)))
+const results = await Promise.all([...MODS.map(mod => measure(mod)), measurePi()])
 const all = libCoverage.createCoverageMap()
 for (const { map } of results) all.merge(map)
 const context = libReport.createContext({ dir: join(BUILD, 'report'), coverageMap: all })
-reports.create('text').execute(context)
-reports.create('html').execute(context)
+reporters.create('text').execute(context)
+reporters.create('html').execute(context)
 
 const found = results.flatMap(one => one.found.map(problem => `${one.mod}: ${problem}`))
 if (found.length > 0) throw new Error(`Coverage\n  ${found.join('\n  ')}`)

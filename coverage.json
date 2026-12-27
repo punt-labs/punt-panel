@@ -1,4 +1,5 @@
 {
+  "pi": { "statements": 0, "branches": 0, "functions": 0 },
   "plugin": { "statements": 5, "branches": 2, "functions": 2 },
   "providers/biff": { "statements": 0, "branches": 0, "functions": 0 },
   "providers/lux": { "statements": 0, "branches": 0, "functions": 0 }
