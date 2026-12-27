@@ -34,8 +34,15 @@ void test('the notes are that version’s and nothing else', () => {
 })
 
 void test('a change the notes would leave out stops the release', () => {
-  const changelog = CHANGELOG.replace('[Unreleased]\n', '[Unreleased]\n\n### Fixed\n\n- A bug.\n')
-  assert.throws(() => releaseNotes(changelog, '0.2.0'), /Unreleased/)
+  for (const section of [
+    '## [Unreleased]\n\n### Fixed\n\n- A bug.\n',
+    '## [Unreleased]\n\n  - A bug.\n',
+    '## Unreleased\n\n- A bug.\n',
+    '',
+  ]) {
+    const changelog = CHANGELOG.replace('## [Unreleased]\n', section)
+    assert.throws(() => releaseNotes(changelog, '0.2.0'), /Unreleased/)
+  }
 })
 
 void test('a version with no notes cannot be released', () => {

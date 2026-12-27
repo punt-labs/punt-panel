@@ -5,20 +5,26 @@ export function versionProblems(versions: ReadonlyMap<string, string>, tag: stri
     .map(([file, version]) => `${file} says ${version}, not ${tag}`)
 }
 
+/** Whether a section says anything besides its headings. */
+const hasEntries = (section: string): boolean =>
+  section.split('\n').some(line => line.trim() !== '' && !line.startsWith('#'))
+
 /**
  * The changelog's text for one version, without its heading. Throws when there
- * is none, or when changes on this commit are still listed as unreleased.
+ * is none, or unless an empty `[Unreleased]` section shows that nothing is left out.
  */
 export function releaseNotes(changelog: string, version: string): string {
-  const [, ...sections] = changelog.split(/^## /m)
-  const body = (heading: string): string => {
-    const [, ...lines] = sections.find(text => text.startsWith(heading))?.split('\n') ?? []
-    return lines.some(line => /^[^#\s]/.test(line)) ? lines.join('\n').trim() : ''
-  }
-  const notes = body(`[${version}] - `)
-  if (notes === '') throw new Error(`CHANGELOG.md has no notes for ${version}`)
-  if (body('[Unreleased]') !== '') {
-    throw new Error(`CHANGELOG.md has Unreleased changes that ${version} would ship without notes`)
+  const [, ...texts] = changelog.split(/^## /m)
+  const sections = texts.map(text => {
+    const [heading = '', ...lines] = text.split('\n')
+    return { heading, body: lines.join('\n').trim() }
+  })
+  const notes = sections.find(({ heading }) => heading.startsWith(`[${version}] - `))?.body ?? ''
+  if (!hasEntries(notes)) throw new Error(`CHANGELOG.md has no notes for ${version}`)
+
+  const unreleased = sections.find(({ heading }) => heading === '[Unreleased]')
+  if (unreleased === undefined || hasEntries(unreleased.body)) {
+    throw new Error(`CHANGELOG.md needs an empty [Unreleased] section to release ${version}`)
   }
 
   return notes

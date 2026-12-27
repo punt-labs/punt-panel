@@ -23,14 +23,14 @@ jobs:
     outputs:
       run: ${{ steps.compare.outputs.run }}
     steps:
-      # A failed night is not a success, so the next one tries again.
+      # Only a good last run counts, so a failed night is tried again.
       - id: compare
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          last="$(gh run list --workflow nightly.yml --branch main --status success --limit 1 --json headSha --jq '.[].headSha')"
-          if [ "$GITHUB_EVENT_NAME" = schedule ] && [ "$last" = "$GITHUB_SHA" ]; then
+          last="$(gh run list --workflow nightly.yml --branch main --status completed --limit 1 --json conclusion,headSha --jq '.[] | .conclusion + " " + .headSha')"
+          if [ "$GITHUB_EVENT_NAME" = schedule ] && [ "$last" = "success $GITHUB_SHA" ]; then
             echo "main has not changed since the last good night"
             echo "run=false" >> "$GITHUB_OUTPUT"
           else

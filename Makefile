@@ -50,10 +50,10 @@ workflows: ## Lint the GitHub workflows
 	actionlint
 
 secrets: ## Look for keys and passwords in every commit, merges included
-	gitleaks git --no-banner --redact --log-opts='--full-history --all --diff-merges=first-parent' .
+	gitleaks git --no-banner --redact --ignore-gitleaks-allow --log-opts='--full-history --all --diff-merges=first-parent' .
 
 secrets-staged: ## Look for them in the change about to be committed
-	gitleaks git --pre-commit --staged --no-banner --redact .
+	gitleaks git --pre-commit --staged --no-banner --redact --ignore-gitleaks-allow .
 
 release-notes: node_modules ## Check that TAG may be released, and write its notes
 	node tools/release.mts "$$TAG"

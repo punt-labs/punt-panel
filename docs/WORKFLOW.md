@@ -35,8 +35,8 @@ Work is tracked in Linear, on the Punt Labs team, under the label
 ## Verification
 
 `make test-live` installs the mods from the checkout and uses them in a real
-session: bar, sidebar, clicks, resizing and restarts. It must pass on the commit
-that is merged.
+session: bar, sidebar, clicks, resizing and restarts. It must pass on the pull
+request, and runs again on main after the merge.
 
 Pixels are judged by a person. For a change to the drawing, start a session with
 `--plugin-dir`, compare it with OpenCode's sidebar, and put a screenshot in the
@@ -84,7 +84,7 @@ it affects, in `saving.test.ts` or `recovery.test.ts`.
    version in each `plugin.json`, and move the CHANGELOG's `Unreleased` entries
    under `## [X.Y.Z] - YYYY-MM-DD`. `make lint` fails if the versions differ.
 2. Run `make release-notes TAG=vX.Y.Z`. It refuses a wrong version, missing
-   notes, and changes still listed under `Unreleased`.
+   notes, and anything but an empty `[Unreleased]` section.
 3. After the merge, tag that commit on main `vX.Y.Z` and push the tag. GitHub
    refuses to move or delete a version tag, so a mistake takes a new version.
 

@@ -66,7 +66,7 @@ With [Nix](https://nixos.org) and [direnv](https://direnv.net), run
 `direnv allow` once and every tool is there. Without direnv, use `nix develop`.
 
 The shell also adds a Git hook that refuses a commit containing a key or
-password.
+password that [Gitleaks](https://gitleaks.io) recognizes.
 
 `make check` runs what CI runs; `make help` lists the parts. To try a change,
 start a session with it:
