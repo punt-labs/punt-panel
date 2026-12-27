@@ -40,7 +40,7 @@ void test('a change the notes would leave out stops the release', () => {
     '## Unreleased\n\n- A bug.\n',
     '',
   ]) {
-    const changelog = CHANGELOG.replace('## [Unreleased]\n', section)
+    const changelog = CHANGELOG.replace('## [Unreleased]\n', () => section)
     assert.throws(() => releaseNotes(changelog, '0.2.0'), /Unreleased/)
   }
 })

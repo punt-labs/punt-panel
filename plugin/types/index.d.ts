@@ -1,6 +1,7 @@
 /** What a piece of text means. punt-panel decides the color. */
 export type PanelTone = 'normal' | 'muted' | 'warning' | 'success' | 'error'
 
+/** A piece of text. Without a tone it is drawn as normal text. */
 export type PanelText = { text: string; tone?: PanelTone; bold?: boolean }
 
 /** One line of a section: text on the left, optional text at the right edge. */
@@ -28,11 +29,13 @@ export type PanelSection = {
   action?: string
 }
 
+/** Which row was pressed: the action is the one its tool gave it. */
 export type PanelPress = { section: string; action: string }
 
 /** Whether the panel took a section, and why not when it did not. */
 export type PanelAnswer = { isShown: boolean; reason?: string }
 
+/** What a tool calls to show itself in the panel, as `$.panel`. */
 export type Panel = {
   /** Adds the section, or replaces the one with the same id. */
   put: (section: PanelSection) => Promise<PanelAnswer>

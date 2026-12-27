@@ -12,7 +12,8 @@ export class Backoff {
 
   /** Counts a failure and returns how long to wait before trying again. */
   next(): number {
-    const wait = Math.min(FIRST_MS * 2 ** this.#failures, LONGEST_MS)
+    const growth = 2 ** this.#failures
+    const wait = Math.min(FIRST_MS * growth, LONGEST_MS)
     this.#failures += 1
 
     return wait

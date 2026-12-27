@@ -1,17 +1,16 @@
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
-
 import libCoverage from 'istanbul-lib-coverage'
 import libReport from 'istanbul-lib-report'
 import reports from 'istanbul-reports'
+import { join } from 'node:path'
+
+import type { Gaps } from './baseline.mts'
 
 import { baseline, problems } from './baseline.mts'
-import type { Gaps } from './baseline.mts'
 import { addHits, splitOutput } from './hits.mts'
 import { instrument } from './instrument.mts'
-import { BUILD, CLAUDE, MODS, ROOT, mustPass, run } from './project.mts'
+import { BUILD, CLAUDE, MODS, mustPass, readJson, run } from './project.mts'
 
-const known = baseline.parse(JSON.parse(readFileSync(join(ROOT, 'coverage.json'), 'utf8')))
+const known = baseline.parse(readJson('coverage.json'))
 
 type Coverage = { mod: string; map: libCoverage.CoverageMap; found: string[] }
 
@@ -46,7 +45,7 @@ function untouched(map: libCoverage.CoverageMap): string[] {
     .map(file => `${file} is never run`)
 }
 
-const results = await Promise.all(MODS.map(measure))
+const results = await Promise.all(MODS.map(mod => measure(mod)))
 const all = libCoverage.createCoverageMap()
 for (const { map } of results) all.merge(map)
 const context = libReport.createContext({ dir: join(BUILD, 'report'), coverageMap: all })

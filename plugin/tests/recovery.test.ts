@@ -164,17 +164,15 @@ test('the sidebar is opened once, however often the terminal changes meanwhile',
   const clock = mock.clock(on)
   new Store(on)
   const host = new Host(on)
-  let release = (): void => undefined
-  host.opening = new Promise(done => {
-    release = done
-  })
+  const opening: PromiseWithResolvers<void> = Promise.withResolvers()
+  host.opening = opening.promise
   await $.session.start(START)
   for (const columns of [170, 171, 172]) {
     const ui = await $.ui.mount(at(columns))
     await clock.advance(1)
     await ui.unmount()
   }
-  release()
+  opening.resolve()
   await clock.advance(1)
   expect(host.seen).toEqual(['open'])
 })

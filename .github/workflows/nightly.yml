@@ -16,10 +16,11 @@ concurrency:
 
 jobs:
   changed:
+    name: changed
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
-      actions: read
+      actions: read # to find the last run
     outputs:
       run: ${{ steps.compare.outputs.run }}
     steps:
@@ -38,6 +39,7 @@ jobs:
           fi
 
   check:
+    name: check (${{ matrix.os }})
     needs: changed
     if: needs.changed.outputs.run == 'true'
     strategy:
@@ -55,6 +57,7 @@ jobs:
       - run: nix develop --command make check
 
   notify:
+    name: notify
     needs: [changed, check]
     if: >-
       ${{ always() && github.ref == 'refs/heads/main' &&

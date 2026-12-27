@@ -1,21 +1,30 @@
-import { defineConfig } from 'eslint/config'
 import type { Linter } from 'eslint'
+
 import js from '@eslint/js'
+import { createTypeScriptImportResolver } from 'eslint-import-resolver-typescript'
+import { importX } from 'eslint-plugin-import-x'
+import jsdoc from 'eslint-plugin-jsdoc'
+import n from 'eslint-plugin-n'
+import perfectionist from 'eslint-plugin-perfectionist'
+import * as regexp from 'eslint-plugin-regexp'
 import sonarjs from 'eslint-plugin-sonarjs'
+import unicorn from 'eslint-plugin-unicorn'
+import { defineConfig } from 'eslint/config'
 import tseslint from 'typescript-eslint'
 
 /**
  * The panel's modules, inner ones first. A module may import only from the
  * groups before its own, so drawing and logic never depend on the hooks, and
- * no import cycle can form. `make lint` fails on a module that is not listed, and
+ * no import cycle can form. `make inventory` fails on a module that is not listed, and
  * on an import spelled in a way this rule cannot see.
  */
 export const LAYERS = [
   ['theme', 'text', 'backoff', 'single-flight'],
-  ['row', 'terminal', 'section'],
+  ['row', 'terminal', 'section', 'command'],
   ['bar', 'mcp', 'choices', 'facts'],
   ['bar-view', 'sidebar', 'tools'],
   ['sidebar-view'],
+  ['drawing'],
   ['register'],
 ]
 
@@ -27,7 +36,7 @@ const layers: Linter.Config[] = LAYERS.map((modules, i) => ({
       {
         patterns: [
           {
-            regex: `^\\./(${LAYERS.slice(i).flat().join('|')})$`,
+            regex: String.raw`^\./(${LAYERS.slice(i).flat().join('|')})$`,
             message: 'Import only from an inner layer. See LAYERS in eslint.config.mts.',
           },
         ],
@@ -35,6 +44,15 @@ const layers: Linter.Config[] = LAYERS.map((modules, i) => ({
     ],
   },
 }))
+
+/** How a file may export. */
+const EXPORTS = [
+  { selector: 'ExportAllDeclaration', message: 'Name what is exported.' },
+  {
+    selector: 'ExportNamedDeclaration[declaration=null][source=null]',
+    message: 'Export it where it is declared.',
+  },
+]
 
 export default defineConfig(
   { ignores: ['node_modules/**', '.direnv/**', '.tmp/**', '**/.claude-plugin/types/**'] },
@@ -44,8 +62,21 @@ export default defineConfig(
       js.configs.recommended,
       tseslint.configs.strictTypeChecked,
       tseslint.configs.stylisticTypeChecked,
+      unicorn.configs.recommended,
+      regexp.configs['flat/recommended'],
+      jsdoc.configs['flat/recommended-typescript-error'],
     ],
-    plugins: { sonarjs },
+    plugins: { 'import-x': importX, n, perfectionist, sonarjs },
+    settings: {
+      // Without these the plugin cannot read a TypeScript file, and finds no cycle.
+      ...importX.flatConfigs.typescript.settings,
+      'import-x/resolver-next': [
+        createTypeScriptImportResolver({
+          project: ['tsconfig.json', 'tools/tsconfig.json'],
+          noWarnOnMultipleProjects: true,
+        }),
+      ],
+    },
     // Fix the code, not the finding: no file may switch a rule off for itself.
     linterOptions: { noInlineConfig: true, reportUnusedDisableDirectives: 'error' },
     languageOptions: {
@@ -81,6 +112,7 @@ export default defineConfig(
       '@typescript-eslint/no-import-type-side-effects': 'error',
       '@typescript-eslint/no-unsafe-type-assertion': 'error',
       '@typescript-eslint/prefer-readonly': 'error',
+      // A function that only passes a promise on needs no `async`, which adds a wait.
       '@typescript-eslint/promise-function-async': 'off',
       '@typescript-eslint/restrict-template-expressions': ['error', { allowNumber: true }],
       '@typescript-eslint/strict-boolean-expressions': [
@@ -88,6 +120,85 @@ export default defineConfig(
         { allowNullableString: true, allowNullableObject: true },
       ],
       '@typescript-eslint/switch-exhaustiveness-check': 'error',
+      '@typescript-eslint/consistent-type-exports': 'error',
+      '@typescript-eslint/no-unnecessary-condition': ['error', { checkTypePredicates: true }],
+      '@typescript-eslint/no-unnecessary-type-conversion': 'error',
+      '@typescript-eslint/no-unused-vars': ['error', { caughtErrors: 'all' }],
+
+      // What typescript-eslint, Pi and TanStack Query check beyond the presets.
+      'logical-assignment-operators': 'error',
+      'no-else-return': ['error', { allowElseIf: false }],
+      'no-implicit-coercion': ['error', { boolean: false }],
+      'no-lonely-if': 'error',
+      'no-mixed-operators': 'error',
+      'no-process-exit': 'error',
+      'no-restricted-syntax': ['error', ...EXPORTS],
+      'no-unassigned-vars': 'error',
+      'no-unreachable-loop': 'error',
+      'no-useless-assignment': 'error',
+      'no-useless-call': 'error',
+      'no-useless-computed-key': 'error',
+      'no-useless-concat': 'error',
+      'no-useless-rename': 'error',
+      'no-var': 'error',
+      'no-void': ['error', { allowAsStatement: true }],
+      'object-shorthand': 'error',
+      'one-var': ['error', 'never'],
+      'operator-assignment': 'error',
+      'prefer-arrow-callback': 'error',
+      'prefer-const': 'error',
+      'prefer-object-has-own': 'error',
+      'prefer-object-spread': 'error',
+      'prefer-template': 'error',
+      radix: 'error',
+      'import-x/consistent-type-specifier-style': 'error',
+      'import-x/first': 'error',
+      'import-x/newline-after-import': 'error',
+      'import-x/no-absolute-path': 'error',
+      'import-x/no-cycle': 'error',
+      'import-x/no-default-export': 'error',
+      'import-x/no-duplicates': 'error',
+      'import-x/no-mutable-exports': 'error',
+      'import-x/no-named-default': 'error',
+      'import-x/no-self-import': 'error',
+      'n/no-extraneous-import': 'error',
+      'perfectionist/sort-imports': 'error',
+
+      // An export says what it is for. Its signature already says the rest.
+      'jsdoc/informative-docs': 'error',
+      'jsdoc/require-jsdoc': [
+        'error',
+        {
+          publicOnly: true,
+          require: { ClassDeclaration: true },
+          contexts: ['TSInterfaceDeclaration', 'TSTypeAliasDeclaration', 'VariableDeclaration'],
+        },
+      ],
+      'jsdoc/require-param': 'off',
+      'jsdoc/require-returns': 'off',
+
+      // A mod lives in its module's variables, and a queue has to chain promises.
+      'unicorn/no-top-level-assignment-in-function': 'off',
+      'unicorn/prefer-await': 'off',
+      // `then(a, b)` runs one of the two; `then(a).catch(b)` can run both.
+      'unicorn/prefer-then-catch': 'off',
+      // Prettier writes hexadecimal in lower case.
+      'unicorn/number-literal-case': 'off',
+      // Unicode ranges read as they do in the Unicode tables.
+      'unicorn/numeric-separators-style': 'off',
+      // JSDoc's own form: one line where it fits, and a star on each line where not.
+      'unicorn/no-asterisk-prefix-in-documentation-comments': 'off',
+      'unicorn/single-line-block-comment-style': 'off',
+      // `args`, `i` and `props` are names that every reader knows.
+      'unicorn/name-replacements': 'off',
+      // `readWanted` says more than `isWanted`, and `enabled` is Biff's own word.
+      'unicorn/consistent-boolean-name': 'off',
+      // A private method follows the public one that it helps.
+      'unicorn/consistent-class-member-order': 'off',
+      // `import { join }` shows what a file uses.
+      'unicorn/import-style': 'off',
+      // A name for a value that is read once, for one field, adds nothing.
+      'unicorn/no-await-expression-member': 'off',
     },
   },
   // Contracts add to interfaces the engine declares, which a type cannot do.
@@ -109,5 +220,29 @@ export default defineConfig(
       ],
     },
   },
-  { files: ['tools/**'], rules: { 'no-console': 'off' } },
+  {
+    files: ['tools/**'],
+    rules: {
+      'no-console': 'off',
+      // Node declares `assert.equal` and its kin as type guards, so this would
+      // report every assertion whose types already agree.
+      '@typescript-eslint/no-unnecessary-condition': ['error', { checkTypePredicates: false }],
+    },
+  },
+  {
+    // Claude Code calls `register`, so no check can see that another export is unused.
+    files: ['**/hooks/register.ts'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        ...EXPORTS,
+        {
+          selector: 'ExportNamedDeclaration:not([declaration.declarations.0.id.name="register"])',
+          message: 'Export only `register`.',
+        },
+      ],
+    },
+  },
+  // ESLint reads the default export.
+  { files: ['eslint.config.mts'], rules: { 'import-x/no-default-export': 'off' } },
 )

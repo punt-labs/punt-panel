@@ -1,6 +1,8 @@
 import type { On } from 'claude-code'
+
 import { mock } from 'claude-code/testing'
 
+/** A session as Claude Code starts one in a terminal. */
 export const START = { cwd: '/home/me/work', surface: 'terminal', isInteractive: true } as const
 
 /** The sidebar, as Claude Code asks for its drawing. */
@@ -97,15 +99,12 @@ export class Store {
 
 /** Holds up this key's reads and writes until the function returned is called. */
 export function hold(store: Store, key: string): () => void {
-  let release = (): void => undefined
-  const until = new Promise<void>(done => {
-    release = done
-  })
-  store.held = { key, until }
+  const opened: PromiseWithResolvers<void> = Promise.withResolvers()
+  store.held = { key, until: opened.promise }
 
   return () => {
     store.held = undefined
-    release()
+    opened.resolve()
   }
 }
 

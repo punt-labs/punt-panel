@@ -13,7 +13,7 @@ test('one mod fills the sidebar and hears the press', { plugins: [tool] }, async
 
   const ui = await $.ui.mount(PANE)
   expect((await ui.find({ type: 'Text', text: /claude:tty31/ }))?.text).toBe(
-    '• claude:tty31' + ' '.repeat(15) + '2 unread',
+    `• claude:tty31${' '.repeat(15)}2 unread`,
   )
   await ui.press({ key: 'biff:0' })
   await clock.advance(1)

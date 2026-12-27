@@ -52,13 +52,13 @@ test('the MCP section counts and words servers as OpenCode does', () => {
 
 test("a failed server keeps MCP in a crowded bar, in OpenCode's quiet color", () => {
   const mcp = mcpSection([{ name: 'a', state: 'failed' }])
+  if (!mcp) throw new Error('no section')
   const biff = {
     id: 'biff',
     title: 'Biff',
     summary: { text: 'unavailable', tone: 'warning' as const },
     rows: [],
   }
-  if (!mcp) throw new Error('no section')
   expect(mcp.summary.tone).toBe('muted')
   expect(inBar([mcp, biff], 25).map(one => one.id)).toEqual(['mcp'])
 })

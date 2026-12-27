@@ -1,6 +1,8 @@
 import type { PanelSection, PanelTone } from '../types'
+
 import { admit } from './section'
 
+/** The parts of an MCP server that Claude Code reports and the panel shows. */
 export type McpServer = {
   name: string
   state: 'connected' | 'pending' | 'failed' | 'needs-auth' | 'disabled'

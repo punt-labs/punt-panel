@@ -1,0 +1,39 @@
+{
+  "version": "0.2",
+  "language": "en-US",
+  "ignorePaths": [
+    ".claude/settings.json",
+    ".git",
+    ".gitignore",
+    ".punt-labs",
+    "flake.lock",
+    "package-lock.json"
+  ],
+  "ignoreRegExpList": ["\\w+…"],
+  "words": [
+    "biffd",
+    "cachix",
+    "CDPATH",
+    "diffutils",
+    "dont",
+    "elif",
+    "envrc",
+    "fetchurl",
+    "gnugrep",
+    "gnumake",
+    "instrumenter",
+    "katex",
+    "mesg",
+    "nixpkgs",
+    "pkgs",
+    "pname",
+    "pressable",
+    "Qodo",
+    "resends",
+    "shellcheck",
+    "stdenv",
+    "toplevel",
+    "undrawn",
+    "zizmor"
+  ]
+}

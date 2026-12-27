@@ -1,7 +1,10 @@
 import type { PanelRow, PanelSection, PanelText } from '../types'
+
 import { fit } from './text'
 
+/** More rows than this end in a count of the rest. */
 export const MAX_ROWS = 8
+/** A tool that asks for one more is refused, and told why. */
 export const MAX_SECTIONS = 12
 const MAX_TEXT = 200
 const MAX_TITLE = 16
@@ -9,7 +12,7 @@ const ORDER = ['mcp', 'biff', 'lux', 'vox', 'quarry']
 
 function clean(text: string): string {
   return text
-    .replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]+/gu, ' ')
+    .replaceAll(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]+/gu, ' ')
     .trim()
     .slice(0, MAX_TEXT)
 }
@@ -28,7 +31,7 @@ function cleanRow(row: PanelRow): PanelRow {
 
 /** Applies the panel's limits to what a tool sent. */
 export function admit(section: PanelSection): PanelSection {
-  const rows = section.rows.map(cleanRow)
+  const rows = section.rows.map(row => cleanRow(row))
   const hidden = rows.length - MAX_ROWS
   const more: PanelRow = { left: { text: `${hidden + 1} more`, tone: 'muted' } }
 
@@ -40,6 +43,7 @@ export function admit(section: PanelSection): PanelSection {
   }
 }
 
+/** Ids end up in keys and in saved choices, so only plain ones are taken. */
 export function isId(id: string): boolean {
   return /^[a-z0-9-]{1,32}$/.test(id)
 }
@@ -54,6 +58,7 @@ export function withSection(
   return others.length < MAX_SECTIONS ? [...others, section] : undefined
 }
 
+/** The list with that section taken out. */
 export function without(list: readonly PanelSection[], id: string): PanelSection[] {
   return list.filter(one => one.id !== id)
 }
@@ -71,9 +76,10 @@ export function unavailable({ id, title }: { id: string; title: string }): Panel
 function rank(id: string): number {
   const at = ORDER.indexOf(id)
 
-  return at < 0 ? ORDER.length : at
+  return at === -1 ? ORDER.length : at
 }
 
+/** Punt Labs' own tools in a fixed order, then the others by name. */
 export function inOrder(sections: readonly PanelSection[]): PanelSection[] {
   return sections.toSorted((a, b) => rank(a.id) - rank(b.id) || a.id.localeCompare(b.id))
 }

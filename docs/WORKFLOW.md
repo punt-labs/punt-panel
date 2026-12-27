@@ -82,7 +82,7 @@ it affects, in `saving.test.ts` or `recovery.test.ts`.
 
 1. In a pull request, run `npm version X.Y.Z --no-git-tag-version`, set the same
    version in each `plugin.json`, and move the CHANGELOG's `Unreleased` entries
-   under `## [X.Y.Z] - YYYY-MM-DD`. `make lint` fails if the versions differ.
+   under `## [X.Y.Z] - YYYY-MM-DD`. `make inventory` fails if the versions differ.
 2. Run `make release-notes TAG=vX.Y.Z`. It refuses a wrong version, missing
    notes, and anything but an empty `[Unreleased]` section.
 3. After the merge, tag that commit on main `vX.Y.Z` and push the tag. GitHub

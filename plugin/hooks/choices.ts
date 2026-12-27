@@ -1,5 +1,6 @@
-import { atom, read, update } from 'claude-code'
 import type { EngineInterface } from 'claude-code'
+
+import { atom, read, update } from 'claude-code'
 
 import { Backoff } from './backoff'
 import { SingleFlight } from './single-flight'
@@ -45,6 +46,7 @@ export function readFolded($: EngineInterface): Promise<string[]> {
   return read($, folded)
 }
 
+/** Applies at once, even when saving fails; the save is retried. */
 export async function chooseSidebar($: EngineInterface, value: boolean): Promise<void> {
   await update($, unsaved, now => ({ ...now, sidebar: value }))
   // Counted once it can be read: a load that starts now must find it.
@@ -127,10 +129,9 @@ async function saveOnce($: EngineInterface): Promise<void> {
     await $.store.set(SIDEBAR, sidebar)
     await update($, unsaved, now => (now.sidebar === sidebar ? { folds: now.folds } : now))
   }
-  if (Object.keys(folds).length > 0) {
-    await saveFolds($, folds)
-    await update($, unsaved, now => ({ ...now, folds: withoutSaved(now.folds, folds) }))
-  }
+  if (Object.keys(folds).length === 0) return
+  await saveFolds($, folds)
+  await update($, unsaved, now => ({ ...now, folds: withoutSaved(now.folds, folds) }))
 }
 
 /** Changes only these folds, keeping what other sessions saved. */

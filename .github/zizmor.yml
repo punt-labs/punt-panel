@@ -1,0 +1,6 @@
+# `biff enable` writes biff-notify.yml, so its findings are fixed in Biff. It runs
+# after pushes to this repository only, and checks out main, never a fork.
+rules:
+  anonymous-definition: { ignore: [biff-notify.yml] }
+  concurrency-limits: { ignore: [biff-notify.yml] }
+  dangerous-triggers: { ignore: [biff-notify.yml] }

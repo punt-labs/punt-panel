@@ -1,12 +1,15 @@
-import { atom, read, update } from 'claude-code'
 import type { EngineInterface } from 'claude-code'
+
+import { atom, read, update } from 'claude-code'
+
+import type { Size } from './terminal'
 
 import { Backoff } from './backoff'
 import { chooseSidebar, isChoiceKnown, loadChoices, readWanted } from './choices'
 import { Terminal, canShowSidebar } from './terminal'
-import type { Size } from './terminal'
 import { BACKGROUND, PANE_COLUMNS, SIDEBAR_ABOVE } from './theme'
 
+/** The id Claude Code knows the sidebar by. */
 export const PANE = 'punt-panel'
 
 const isDocked = atom({ plugin: 'punt-panel', key: 'isDocked' } as const, false, {
@@ -25,7 +28,7 @@ export function readDocked($: EngineInterface): Promise<boolean> {
 }
 
 /** Makes the sidebar match the terminal and the choice, one call at a time. */
-export function settle($: EngineInterface): Promise<void> {
+function settle($: EngineInterface): Promise<void> {
   settling = settling.then(() => settleOnce($))
 
   return settling

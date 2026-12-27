@@ -1,9 +1,10 @@
 import type { EngineInterface, Register } from 'claude-code'
 
+import type { Mailbox } from './wire'
+
 import { Backoff } from './backoff'
 import { BiffStatus } from './status'
 import { parseMailbox, parseSessions } from './wire'
-import type { Mailbox } from './wire'
 
 const SERVER = 'plugin:biff:tty'
 const POLL_MS = 2000
@@ -89,6 +90,7 @@ async function toggleMessages($: EngineInterface): Promise<void> {
   await show($)
 }
 
+/** Where Claude Code enters the mod. */
 export const register: Register = on => {
   on('session.start', ($, e, next) => {
     void pollMailbox($)

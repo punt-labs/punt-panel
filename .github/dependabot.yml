@@ -3,11 +3,15 @@ updates:
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: weekly }
+    # A bad release is usually found and withdrawn within days.
+    cooldown: { default-days: 7 }
     groups:
       actions: { patterns: ['*'] }
   - package-ecosystem: npm
     directory: /
     schedule: { interval: weekly }
+    # A bad release is usually found and withdrawn within days.
+    cooldown: { default-days: 7 }
     groups:
       tools: { patterns: ['*'], update-types: [minor, patch] }
     ignore:

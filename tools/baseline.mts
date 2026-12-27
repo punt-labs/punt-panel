@@ -17,8 +17,8 @@ export function problems(measured: Gaps, known: Gaps | undefined): string[] {
 
   return KINDS.flatMap(kind => {
     const [now, before] = [measured[kind], known[kind]]
-    if (now > before) return [`${now} ${kind} never run, up from ${before}`]
+    if (now > before) return `${now} ${kind} never run, up from ${before}`
 
-    return now < before ? [`only ${now} ${kind} never run: lower ${before} in coverage.json`] : []
+    return now < before ? `only ${now} ${kind} never run: lower ${before} in coverage.json` : []
   })
 }

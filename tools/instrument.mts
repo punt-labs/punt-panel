@@ -1,12 +1,12 @@
+import type { ParserOptions } from '@babel/parser'
+import type { CoverageMapData } from 'istanbul-lib-coverage'
+
+import { createInstrumenter } from 'istanbul-lib-instrument'
 import { cpSync, globSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import type { CoverageMapData } from 'istanbul-lib-coverage'
-import { createInstrumenter } from 'istanbul-lib-instrument'
-import type { ParserOptions } from '@babel/parser'
-
-import { BUILD, ROOT } from './project.mts'
 import { KIT, PREAMBLE, REPORTER } from './hits.mts'
+import { BUILD, ROOT } from './project.mts'
 
 /**
  * Claude Code reads a module's source before it loads it, and refuses a counter
@@ -21,7 +21,8 @@ export function instrument(mod: string): { copy: string; files: CoverageMapData 
   rmSync(copy, { recursive: true, force: true })
   cpSync(join(ROOT, mod), copy, { recursive: true, filter: from => !isEngineTypes(from) })
   const files: CoverageMapData = {}
-  for (const name of globSync('hooks/**/*.{ts,tsx}', { cwd: copy })) {
+  const modules = globSync('hooks/**/*.{ts,tsx}', { cwd: copy })
+  for (const name of modules) {
     const path = join(ROOT, mod, name)
     const { code, coverage } = addCounters(path)
     writeFileSync(join(copy, name), PREAMBLE + code)
@@ -34,7 +35,8 @@ export function instrument(mod: string): { copy: string; files: CoverageMapData 
 
 /** Has the copied tests, and the copied `register`, report their hits. */
 function useKit(copy: string): void {
-  for (const name of globSync('tests/**/*.test.{ts,tsx}', { cwd: copy })) {
+  const tests = globSync('tests/**/*.test.{ts,tsx}', { cwd: copy })
+  for (const name of tests) {
     edit(join(copy, name), "'claude-code/testing'", "'./coverage-kit'")
   }
   writeFileSync(join(copy, 'tests', 'coverage-kit.ts'), KIT)
@@ -69,7 +71,7 @@ function addCounters(path: string) {
   })
   const counted = instrumenter.instrumentSync(readFileSync(path, 'utf8'), path)
   const coverage = instrumenter.lastFileCoverage()
-  const uncounted = new Set([...counted.matchAll(REFUSED)].map(match => match[1]))
+  const uncounted = new Set(counted.matchAll(REFUSED).map(match => match[1]))
   const keep = <T,>(entries: Record<string, T>): Record<string, T> =>
     Object.fromEntries(Object.entries(entries).filter(([id]) => !uncounted.has(id)))
   coverage.s = keep(coverage.s)

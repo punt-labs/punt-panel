@@ -1,10 +1,10 @@
 import type { EngineInterface, On, Register } from 'claude-code'
 
-import { Backoff } from './backoff'
-import { inBar } from './bar'
-import { BarView } from './bar-view'
-import { readFolded, toggleFold } from './choices'
-import { readFacts, refreshPlace, refreshUsage, setTitle, setUsage } from './facts'
+import type { Edit } from './tools'
+
+import { addCommand } from './command'
+import { drawBar, drawSidebar } from './drawing'
+import { refreshPlace, refreshUsage, setTitle, setUsage } from './facts'
 import {
   PANE,
   closeByHand,
@@ -14,14 +14,14 @@ import {
   seeTerminal,
   togglePanel,
 } from './sidebar'
-import { SidebarView } from './sidebar-view'
-import { SHAPE, everySection, panelOf, press } from './tools'
-import type { Edit } from './tools'
+import { SHAPE, panelOf } from './tools'
 
 const PLACE_MS = 5000
-const commandBackoff = new Backoff()
 
-/** Adds `$.panel` for every mod loaded after this one. */
+/**
+ * Adds `$.panel` for every mod loaded after this one. The storing is done here
+ * because the engine refuses `beneath`, or a part of it, as an argument.
+ */
 function addPanel(on: On): void {
   on('engine.create', async (_, e, next) => {
     const beneath: Omit<EngineInterface, 'panel'> = await next(e)
@@ -47,22 +47,6 @@ function addPanel(on: On): void {
 
     return { ...beneath, panel: panelOf(change) }
   })
-}
-
-/** Adds `/panel`, trying again until it can. The sidebar does not wait for it. */
-async function addCommand($: EngineInterface): Promise<void> {
-  try {
-    await $.command.register({
-      name: 'panel',
-      description: 'Show or hide the Punt Labs sidebar',
-      immediate: true,
-    })
-  } catch {
-    if (commandBackoff.isFresh) $.ui.toast('Could not add /panel. Retrying.')
-    $.clock.after(commandBackoff.next(), () => {
-      void addCommand($)
-    })
-  }
 }
 
 /** Follows the session, and answers `/panel`. */
@@ -113,29 +97,22 @@ function draw(on: On): void {
 
   on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
     seePane($, e.props.placement)
-    const actions = {
-      onPress: (section: string, action: string) => press($, section, action),
-      onFold: (id: string) => toggleFold($, id),
-    }
 
-    return new SidebarView($.ui.resolve(e), actions, e.props.bodyColumns).draw({
-      facts: await readFacts($),
-      sections: await everySection($),
-      folded: await readFolded($),
-      height: e.props.scroll.bodyRows,
+    return drawSidebar($, $.ui.resolve(e), {
+      columns: e.props.bodyColumns,
+      rows: e.props.scroll.bodyRows,
     })
   })
 
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     seeTerminal($, e.viewport)
-    if (e.props.hasSurvey || (await readDocked($))) return next(e)
-    const shown = inBar(await everySection($), e.props.bodyColumns)
-    if (shown.length === 0) return next(e)
-
-    return new BarView($.ui.resolve(e), (section, action) => press($, section, action)).draw(shown)
+    return e.props.hasSurvey || (await readDocked($))
+      ? next(e)
+      : ((await drawBar($, $.ui.resolve(e), e.props.bodyColumns)) ?? next(e))
   })
 }
 
+/** Where Claude Code enters the mod. */
 export const register: Register = on => {
   addPanel(on)
   followSession(on)

@@ -9,7 +9,7 @@ import { CLAUDE, PLUGINS, ROOT } from './project.mts'
  * panel in a real session: the bar, `/panel` both ways, and a restart.
  */
 const BAR = /Biff unavailable · Lux unavailable/
-const SIDEBAR = /Context[^]*▼ Biff[^]*▼ Lux/
+const SIDEBAR = /Context[\s\S]*▼ Biff[\s\S]*▼ Lux/
 
 const home = new DisposableHome()
 const session = new LiveSession(home)

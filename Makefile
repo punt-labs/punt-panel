@@ -1,14 +1,16 @@
 NPM := npm run --silent
 
-.PHONY: help check check-lint check-test secrets secrets-staged workflows release-notes validate lint typecheck types test test-tools coverage \
+.PHONY: help check check-plugins inventory unused spelling check-lint check-test secrets secrets-staged workflows audit release-notes validate lint typecheck types test test-tools coverage \
         test-live format format-check docs
 
 help: ## Show this help
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | sed 's/:.*## /: /'
 
-check: check-lint check-test docs secrets ## Run every gate that CI runs
+check: check-plugins docs secrets ## Run every gate that a pull request must pass
 
-check-lint: format-check lint typecheck validate workflows ## Check the code without running it
+check-lint: format-check lint inventory typecheck unused spelling validate workflows ## Check the code without running it
+
+check-plugins: check-lint check-test ## The name every Punt Labs repo uses for these checks
 
 check-test: test test-tools coverage test-live ## Run the code
 
@@ -22,8 +24,17 @@ format: node_modules ## Format the code
 format-check: node_modules ## Check the formatting
 	$(NPM) format:check
 
-lint: types ## Lint with type-aware rules, and check that no file is left out
+lint: types ## Lint with type-aware rules
 	$(NPM) lint
+
+inventory: types ## Check that no file is left out of the other checks
+	$(NPM) inventory
+
+unused: types ## Look for files, exports and packages that nothing uses
+	$(NPM) unused
+
+spelling: node_modules ## Check the spelling in code and docs
+	$(NPM) spelling
 
 typecheck: types ## Type-check the mods, their tests and the tools
 	$(NPM) typecheck
@@ -46,8 +57,16 @@ coverage: node_modules ## Measure coverage and compare it with coverage.json
 test-live: node_modules ## Install the mods in an empty home and use them in a real session
 	$(NPM) test:installed
 
-workflows: ## Lint the GitHub workflows
+workflows: ## Lint the GitHub workflows, and look for ways to attack them
 	actionlint
+	zizmor --offline --persona pedantic --strict-collection --no-progress .
+
+audit: node_modules ## Look for vulnerable, tampered or duplicated packages, and unsafe actions
+	npm audit
+	npm audit signatures
+	$(NPM) duplicates
+	@token="$${GH_TOKEN:-$$(gh auth token)}" && test -n "$$token" && \
+	  GH_TOKEN="$$token" zizmor --persona pedantic --strict-collection --no-progress .
 
 secrets: ## Look for keys and passwords in every commit, merges included
 	gitleaks git --no-banner --redact --ignore-gitleaks-allow --log-opts='--full-history --all --diff-merges=first-parent' .
