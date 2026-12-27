@@ -48,9 +48,10 @@ matches its wording, spacing and colors.
    room for the sidebar, `/panel` switches the saved choice between on and off.
 4. **Retries never stop.** They start at half a second and slow to 30 seconds.
 5. **Controls change the tool's own setting.** `Wake on/off` has OpenCode's
-   wording. In Claude Code it is Biff's `/mesg` setting: while it is off, Biff
-   sends no events that start a turn, and mail waits in the inbox.
-6. **Biff's `/mesg` state is read from its session list.** The status file keeps
+   wording. In Claude Code it is the setting that `/biff:wake` and `/biff:mesg`
+   change: while it is off, Biff sends no events that start a turn, and mail
+   waits in the inbox.
+6. **Biff's wake state is read from its session list.** The status file keeps
    the old value after a change.
 7. **Lux shows only this session's scenes.** Its list has everyone's, so each is
    looked up over this session's connection, which finds only its own.

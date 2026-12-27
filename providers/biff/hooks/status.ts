@@ -82,7 +82,7 @@ export class BiffStatus {
       left: this.isTaking
         ? { text: 'Wake on', tone: 'warning' }
         : { text: 'Wake off', tone: 'muted' },
-      right: { text: '/mesg', tone: 'muted' },
+      right: { text: '/biff:wake', tone: 'muted' },
       action: 'wake',
     }
   }
