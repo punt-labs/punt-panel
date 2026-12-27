@@ -12,7 +12,7 @@ check-lint: format-check lint inventory typecheck unused spelling validate workf
 
 check-plugins: check-lint check-test ## The name every Punt Labs repo uses for these checks
 
-check-test: test test-tools test-pi coverage test-live ## Run the code
+check-test: test test-tools test-pi coverage test-live test-pi-live ## Run the code
 
 node_modules: package-lock.json
 	npm ci --ignore-scripts
@@ -56,6 +56,10 @@ test-pi: node_modules ## Test what Pi runs, without Claude Code
 
 coverage: node_modules ## Measure coverage and compare it with coverage.json
 	$(NPM) coverage
+
+.PHONY: test-pi-live
+test-pi-live: node_modules ## Exercise docking and fallback in the pinned Pi host
+	node tools/pi-installed.mts
 
 test-live: node_modules ## Install the mods in an empty home and use them in a real session
 	$(NPM) test:installed

@@ -6,6 +6,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- Pi can show tool sections beside the conversation in wide fullscreen terminals
+  or in one line above the input. If docking is unavailable it explains why
+  once and keeps the bar. This preview does not install any providers.
+
 - A sidebar, and a one-line bar for narrow or non-fullscreen terminals, shared
   by all Punt Labs tools.
 - `/panel` to show or hide the sidebar. Visibility and folded sections are saved.

@@ -38,6 +38,16 @@ export class DisposableHome {
     writeFileSync(join(this.path, '.claude.json'), JSON.stringify(answers))
   }
 
+  /** Configure a local Pi session without a provider or network discovery. */
+  preparePi(mode: 'fullscreen' | 'regular'): void {
+    const directory = join(this.path, '.pi', 'agent')
+    mkdirSync(directory, { recursive: true })
+    writeFileSync(
+      join(directory, 'settings.json'),
+      JSON.stringify({ tuiMode: mode, quietStartup: true }),
+    )
+  }
+
   /** The whole environment of a program run in this home. */
   get environment(): NodeJS.ProcessEnv {
     return {
@@ -48,6 +58,9 @@ export class DisposableHome {
       ANTHROPIC_API_KEY: KEY,
       CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: '1',
       CLAUDE_CODE_NO_FLICKER: '1',
+      PI_OFFLINE: '1',
+      PI_SKIP_VERSION_CHECK: '1',
+      PI_CODING_AGENT_DIR: join(this.path, '.pi', 'agent'),
     }
   }
 
@@ -56,7 +69,7 @@ export class DisposableHome {
   }
 }
 
-/** A real Claude Code session on a terminal of its own. */
+/** A real host session on a terminal of its own. */
 export class LiveSession {
   readonly #socket = `punt-panel-${process.pid}`
   readonly #home: DisposableHome
@@ -66,17 +79,22 @@ export class LiveSession {
     this.#home = home
   }
 
-  start(columns: number, args: readonly string[] = []): void {
+  start(columns: number, args: readonly string[] = [], program = CLAUDE): void {
     const size = ['-x', String(columns), '-y', '45']
     // A session that ends early stays on screen, so a failure can show why.
     const keep = ['set-option', '-g', 'remain-on-exit', 'on', ';']
-    const open = ['new-session', '-d', ...size, '-c', ROOT, CLAUDE, ...args]
+    const open = ['new-session', '-d', ...size, '-c', ROOT, program, ...args]
     this.#tmux('-f', '/dev/null', 'start-server', ';', ...keep, ...open)
     this.#isRunning = true
   }
 
   screen(): string {
     return this.#tmux('capture-pane', '-p')
+  }
+
+  /** Leave a draft in the input without sending a model request. */
+  typeDraft(text: string): void {
+    this.#tmux('send-keys', '-l', text)
   }
 
   /** Runs a slash command. */

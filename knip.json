@@ -4,9 +4,11 @@
     "plugin/hooks/register.ts",
     "providers/*/hooks/register.ts",
     "{plugin,providers/*}/tests/*.test.ts",
+    "pi/index.ts",
     "pi/tests/*.test.ts",
     "pi/types/claude-code.d.ts",
     "tools/tests/*.test.mts",
+    "tools/pi-installed.mts",
     "tools/release.mts"
   ],
   "project": [

@@ -2,7 +2,17 @@
   "name": "@punt-labs/punt-panel",
   "version": "0.1.0",
   "private": true,
-  "description": "One sidebar for every Punt Labs tool in Claude Code",
+  "description": "One sidebar for Punt Labs tools in Claude Code and Pi",
+  "pi": {
+    "extensions": [
+      "./pi/index.ts"
+    ]
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-coding-agent": "*",
+    "@earendil-works/pi-tui": "*",
+    "typebox": "*"
+  },
   "license": "MIT",
   "type": "module",
   "engines": {
@@ -28,6 +38,8 @@
   },
   "devDependencies": {
     "@babel/parser": "8.1.9",
+    "@earendil-works/pi-coding-agent": "1.10.0",
+    "@earendil-works/pi-tui": "1.10.0",
     "@eslint/js": "10.0.1",
     "@types/istanbul-lib-coverage": "2.0.6",
     "@types/istanbul-lib-instrument": "1.7.8",
@@ -53,11 +65,14 @@
     "markdownlint-cli2": "0.25.0",
     "markdownlint-rule-relative-links": "5.1.4",
     "prettier": "3.10.3",
+    "typebox": "1.3.27",
     "typescript": "6.0.3",
     "typescript-eslint": "8.76.0",
     "zod": "4.6.7"
   },
   "overrides": {
-    "katex": "0.19.2"
+    "katex": "0.19.2",
+    "minimatch@11.0.9": "11.0.19",
+    "semver@7.8.5": "7.8.6"
   }
 }

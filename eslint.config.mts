@@ -262,6 +262,6 @@ export default defineConfig(
       ],
     },
   },
-  // ESLint reads the default export.
-  { files: ['eslint.config.mts'], rules: { 'import-x/no-default-export': 'off' } },
+  // ESLint and Pi each require a default export at their entry point.
+  { files: ['eslint.config.mts', 'pi/index.ts'], rules: { 'import-x/no-default-export': 'off' } },
 )
