@@ -24,16 +24,17 @@
             # Not on PATH as `claude`: the one you work in stays your own.
             PUNT_PANEL_CLAUDE = "${claude}/bin/claude";
             PUNT_PANEL_TMUX = "${pkgs.tmux}/bin/tmux";
-            # Git does not take hooks from a repository, so the shell adds this one.
-            # Only to a checkout of this repository: the shell opens from anywhere.
+            # Git does not take hooks from a repository, so the shell adds one, and
+            # only to a checkout of this repository's own hooks folder: the shell
+            # opens from anywhere, and core.hooksPath may name a folder many share.
             shellHook = ''
               if root="$(git rev-parse --show-toplevel 2>/dev/null)" &&
-                cmp -s ${./.githooks/pre-commit} "$root/.githooks/pre-commit"; then
-                hook="$(git rev-parse --git-path hooks)/pre-commit"
-                if [ ! -e "$hook" ]; then
-                  install -D -m 755 ${./.githooks/pre-commit} "$hook"
-                elif ! cmp -s ${./.githooks/pre-commit} "$hook"; then
-                  echo "punt-panel: $hook is not this repository's, so commits are not scanned for secrets" >&2
+                cmp -s ${./.githooks/installed} "$root/.githooks/installed"; then
+                hook="$(git rev-parse --git-path hooks/pre-commit)"
+                if [ -z "$(git config core.hooksPath)" ] && [ ! -e "$hook" ]; then
+                  install -D -m 755 ${./.githooks/installed} "$hook"
+                elif ! cmp -s ${./.githooks/installed} "$hook"; then
+                  echo "punt-panel: commits are not scanned for secrets. Have $hook run .githooks/pre-commit" >&2
                 fi
               fi
             '';

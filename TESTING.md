@@ -13,7 +13,7 @@ Claude Code version come from the Nix shell, so both get the same results.
 | `make validate` | Claude Code accepts each mod | |
 | `make test-tools` | The coverage and release tools themselves | `tools/tests` |
 | `make workflows` | The GitHub workflows are valid | `.github/workflows` |
-| `make secrets` | No commit holds a key or password | `.gitleaks.toml` |
+| `make secrets` | No commit holds a key or password, merges included | `.gitleaks.toml` |
 | `make docs` | The Markdown is well formed | `.markdownlint.jsonc` |
 
 ## When it runs
@@ -24,8 +24,12 @@ Claude Code version come from the Nix shell, so both get the same results.
 | Nightly | Each night main has changed, or by hand | `make check` on Linux and macOS |
 | Release | A version tag | `make check` on Linux and macOS, then the GitHub release |
 
-A failure on main or in Nightly is announced to the team through Biff. The
-person who merged last fixes it.
+A failure on main, in Nightly or in Release is announced to the team through
+Biff, and the person who merged last fixes it. A run that is cancelled or runs
+out of time is announced only for Nightly.
+
+The slowest check on a pull request is Tests, at about two minutes. The limit is
+ten.
 
 A secret found by mistake goes in `.gitleaksignore` as `path:rule:line`, with a
 comment saying why it is not one. A real one is revoked first: it stays in the

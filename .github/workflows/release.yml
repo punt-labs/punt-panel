@@ -10,7 +10,24 @@ permissions:
   contents: read
 
 jobs:
+  tag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: The tag is on main
+        run: git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+      - name: The tag matches every manifest and has notes in the changelog
+        env:
+          TAG: ${{ github.ref_name }}
+        run: nix develop --command make release-notes
+
   check:
+    needs: tag
     strategy:
       matrix:
         os: [ubuntu-latest, macos-latest]
@@ -21,8 +38,6 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: The tag is on main
-        run: git merge-base --is-ancestor "$GITHUB_SHA" origin/main
       - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
       - run: nix develop --command make check
 
@@ -37,8 +52,14 @@ jobs:
         with:
           persist-credentials: false
       - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
-      - name: The tag matches every manifest and has notes in the changelog
-        run: nix develop --command make release-notes TAG="$GITHUB_REF_NAME"
+      - name: Write the notes
+        env:
+          TAG: ${{ github.ref_name }}
+        run: nix develop --command make release-notes
+      - name: The tag still names the commit that was checked
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: test "$(gh api "repos/$GITHUB_REPOSITORY/commits/tags/$GITHUB_REF_NAME" --jq .sha)" = "$GITHUB_SHA"
       - env:
           GH_TOKEN: ${{ github.token }}
         run: >-

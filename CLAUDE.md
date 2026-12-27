@@ -17,8 +17,8 @@ sidebar is the reference for look and behavior.
 Work in the Nix shell (`direnv allow` once, or `nix develop`) and run
 `make check` before a commit. [TESTING.md](TESTING.md) says what each part
 proves and which limits apply. Look at drawing changes in a session with
-`--plugin-dir` too. Every change goes through a pull request with a CHANGELOG
-entry. [docs/WORKFLOW.md](docs/WORKFLOW.md) has the steps, releases included.
+`--plugin-dir` too. Every change goes through a pull request.
+[docs/WORKFLOW.md](docs/WORKFLOW.md) has the steps, releases included.
 
 @.punt-labs/biff/CLAUDE.md
 @.punt-labs/punt/CLAUDE.md

@@ -13,8 +13,11 @@ const CHANGELOG = `# Changelog
 
 - A thing.
 
-## [0.1.0] - 2026-12-26
-`
+## [0.1.1] - 2026-12-27
+
+### Added
+
+## [0.1.0] - 2026-12-26`
 
 void test('every file that disagrees with the tag is named', () => {
   const versions = new Map([
@@ -30,8 +33,13 @@ void test('the notes are that version’s and nothing else', () => {
   assert.equal(releaseNotes(CHANGELOG, '0.2.0'), '### Added\n\n- A thing.')
 })
 
+void test('a change the notes would leave out stops the release', () => {
+  const changelog = CHANGELOG.replace('[Unreleased]\n', '[Unreleased]\n\n### Fixed\n\n- A bug.\n')
+  assert.throws(() => releaseNotes(changelog, '0.2.0'), /Unreleased/)
+})
+
 void test('a version with no notes cannot be released', () => {
-  for (const version of ['0.1.0', '0.3.0', 'Unreleased']) {
+  for (const version of ['0.1.0', '0.1.1', '0.3.0', 'Unreleased']) {
     assert.throws(() => releaseNotes(CHANGELOG, version), /no notes/)
   }
 })

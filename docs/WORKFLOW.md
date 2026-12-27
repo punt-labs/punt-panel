@@ -83,9 +83,10 @@ it affects, in `saving.test.ts` or `recovery.test.ts`.
 1. In a pull request, run `npm version X.Y.Z --no-git-tag-version`, set the same
    version in each `plugin.json`, and move the CHANGELOG's `Unreleased` entries
    under `## [X.Y.Z] - YYYY-MM-DD`. `make lint` fails if the versions differ.
-2. Run `make release-notes TAG=vX.Y.Z`. It refuses a wrong version or missing
-   notes.
-3. After the merge, tag that commit on main `vX.Y.Z` and push the tag.
+2. Run `make release-notes TAG=vX.Y.Z`. It refuses a wrong version, missing
+   notes, and changes still listed under `Unreleased`.
+3. After the merge, tag that commit on main `vX.Y.Z` and push the tag. GitHub
+   refuses to move or delete a version tag, so a mistake takes a new version.
 
-The Release workflow runs every check on Linux and macOS for that commit, then
-publishes the GitHub release. If a check fails, nothing is published.
+The Release workflow checks the tag, runs every check on Linux and macOS for that
+commit, then publishes the GitHub release. If a check fails, nothing is published.

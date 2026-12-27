@@ -49,14 +49,14 @@ test-live: node_modules ## Install the mods in an empty home and use them in a r
 workflows: ## Lint the GitHub workflows
 	actionlint
 
-secrets: ## Look for keys and passwords in every commit
-	gitleaks git --no-banner --redact .
+secrets: ## Look for keys and passwords in every commit, merges included
+	gitleaks git --no-banner --redact --log-opts='--full-history --all --diff-merges=first-parent' .
 
 secrets-staged: ## Look for them in the change about to be committed
 	gitleaks git --pre-commit --staged --no-banner --redact .
 
 release-notes: node_modules ## Check that TAG may be released, and write its notes
-	node tools/release.mts "$(TAG)"
+	node tools/release.mts "$$TAG"
 
 docs: node_modules ## Lint the markdown
 	$(NPM) docs
