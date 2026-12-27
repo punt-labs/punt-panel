@@ -4,6 +4,8 @@ import { atom, read, update } from 'claude-code'
 
 import type { PanelFacts } from '../types'
 
+import { titleCommand, titleIn } from './title'
+
 const facts = atom(
   { plugin: 'punt-panel', key: 'facts' } as const,
   { title: '', folder: '', branch: '' },
@@ -11,6 +13,7 @@ const facts = atom(
 )
 
 let isPlaceLost = false
+let titledPath = ''
 
 /** The parts of Claude Code's usage report that the panel shows. */
 type Usage = {
@@ -23,9 +26,23 @@ export function readFacts($: EngineInterface): Promise<PanelFacts> {
   return read($, facts)
 }
 
-/** Takes the session's title. Without one, the panel shows the folder's name. */
-export async function setTitle($: EngineInterface, title: string | undefined): Promise<void> {
-  if (title) await update($, facts, now => ({ ...now, title }))
+/**
+ * Reads the session's title from its transcript, as Claude Code tells it nowhere
+ * else. The first read searches all of it, later ones only the end. A title that
+ * is no longer near the end is kept until the session changes.
+ */
+export async function refreshTitle($: EngineInterface): Promise<void> {
+  try {
+    const { transcriptPath } = await $.session.info()
+    const isNew = transcriptPath !== titledPath
+    const found = await $.process.run(titleCommand(transcriptPath, isNew))
+    const title = titleIn(found.stdout)
+    if (!title && !isNew) return
+    titledPath = transcriptPath
+    await update($, facts, now => ({ ...now, title }))
+  } catch (error) {
+    $.ui.log(`Cannot read the title: ${String(error)}`, { to: 'debug' })
+  }
 }
 
 /** Takes a usage report that an event carried. */

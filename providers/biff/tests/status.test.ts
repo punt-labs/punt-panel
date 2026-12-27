@@ -11,19 +11,25 @@ test('unread mail is a warning in the row and the summary', () => {
   status.hearMailbox(BOX)
   status.hearSessions([ME, { ...ME, tty: 'tty2' }], NOON, status.changes)
   const section = status.section()
-  expect(section?.summary).toEqual({ text: '2 unread', tone: 'warning' })
+  expect(section?.summary).toEqual({ text: '2 unread · wake', tone: 'warning' })
   expect(section?.rows.map(row => row.left.text)).toEqual([
     'claude:tty31',
-    'mesg on',
+    'Wake on',
     '2 sessions online',
   ])
   expect(section?.rows[2]?.right?.text).toBe('12:05')
 })
 
-test('unread mail is quiet while messages are off, and says so', () => {
+test('unread mail is still a warning while it does not wake the session', () => {
   const status = new BiffStatus()
   status.hearMailbox({ ...BOX, isTaking: false })
-  expect(status.section()?.summary).toEqual({ text: '2 unread · mesg off', tone: 'muted' })
+  expect(status.section()?.summary).toEqual({ text: '2 unread', tone: 'warning' })
+})
+
+test('an empty inbox is quiet', () => {
+  const status = new BiffStatus()
+  status.hearMailbox({ ...BOX, count: 0 })
+  expect(status.section()?.summary).toEqual({ text: '0 unread · wake', tone: 'muted' })
 })
 
 test('the setting comes from this session in the list, not from another repo', () => {
@@ -59,7 +65,7 @@ test('without a mailbox there is nothing to show', () => {
   status.hearSessions([ME], NOON, status.changes)
   expect(status.section()?.rows.map(row => row.left.text)).toEqual([
     'claude',
-    'mesg on',
+    'Wake on',
     '1 session online',
   ])
   status.loseSessions()

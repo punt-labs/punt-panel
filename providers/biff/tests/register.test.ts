@@ -48,7 +48,7 @@ test('the online count keeps updating after the panel refuses a section', async 
   await $.session.start(START)
   await clock.advance(200_000)
   expect(biff.lists).toBeGreaterThan(2)
-  expect(panel.lines).toEqual(['me:t', 'mesg on', '1 session online'])
+  expect(panel.lines).toEqual(['me:t', 'Wake on', '1 session online'])
 })
 
 test('sessions are counted where Claude Code started, wherever its shell went', async ($, on) => {
@@ -123,7 +123,7 @@ test('the live setting wins when the session list arrives first', async ($, on) 
   await clock.advance(1)
   biff.isFileThere = true
   await clock.advance(5000)
-  expect(panel.lines).toContain('mesg off')
+  expect(panel.lines).toContain('Wake off')
 })
 
 test('a failed session list is asked for again after half a second', async ($, on) => {
@@ -145,11 +145,11 @@ test('without the biff command the count is left out', async ($, on) => {
   biff.isListed = false
   await $.session.start(START)
   await clock.advance(1)
-  expect(panel.lines).toEqual(['me:t', 'mesg on'])
+  expect(panel.lines).toEqual(['me:t', 'Wake on'])
 })
 
 test(
-  'a press turns messages off and on, and a refusal changes nothing',
+  'a press turns waking off and on, and a refusal changes nothing',
   { plugins: [presser] },
   async ($, on) => {
     const clock = mock.clock(on)
@@ -164,18 +164,18 @@ test(
     await $.session.start(START)
     await clock.advance(1)
     const ui = await $.ui.mount(BAND)
-    const pressMesg = async () => {
-      await ui.press({ key: 'mesg' })
+    const pressWake = async () => {
+      await ui.press({ key: 'wake' })
       await clock.advance(1)
     }
-    await pressMesg()
-    expect(panel.lines).toContain('mesg off')
-    await pressMesg()
-    expect(panel.lines).toContain('mesg on')
+    await pressWake()
+    expect(panel.lines).toContain('Wake off')
+    await pressWake()
+    expect(panel.lines).toContain('Wake on')
     for (const answer of ['error', 'down'] as const) {
       biff.answer = answer
-      await pressMesg()
-      expect(panel.lines).toContain('mesg on')
+      await pressWake()
+      expect(panel.lines).toContain('Wake on')
     }
     expect(biff.calls).toEqual([false, true, false, false].map(enabled => ({ enabled })))
     expect(toasts.length).toBe(2)

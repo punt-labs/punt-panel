@@ -26,7 +26,7 @@ export const presser: Plugin = {
 
       return (
         <Box>
-          {['read', 'mesg', 'other'].map(action => (
+          {['read', 'wake', 'other'].map(action => (
             <Button
               key={action}
               plain

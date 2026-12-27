@@ -21,6 +21,7 @@ export class BiffStatus {
     return this.#changes
   }
 
+  /** Whether new messages wake this session. Biff's own name for it is `mesg`. */
   get isTaking(): boolean {
     return this.#isTaking ?? this.#box?.isTaking ?? true
   }
@@ -55,15 +56,14 @@ export class BiffStatus {
   section(): PanelSection | undefined {
     const box = this.#box
     if (!box) return undefined
-    const isUrgent = this.isTaking && box.count > 0
     const text = `${box.count} unread`
-    const tone = isUrgent ? 'warning' : 'muted'
+    const tone = box.count > 0 ? 'warning' : 'muted'
 
     return {
       id: 'biff',
       title: 'Biff',
       action: 'read',
-      summary: { text: this.isTaking ? text : `${text} · mesg off`, tone },
+      summary: { text: this.isTaking ? `${text} · wake` : text, tone },
       rows: [
         {
           dot: 'success',
@@ -80,10 +80,10 @@ export class BiffStatus {
   #settingRow(): PanelRow {
     return {
       left: this.isTaking
-        ? { text: 'mesg on', tone: 'muted' }
-        : { text: 'mesg off', tone: 'warning' },
+        ? { text: 'Wake on', tone: 'warning' }
+        : { text: 'Wake off', tone: 'muted' },
       right: { text: '/mesg', tone: 'muted' },
-      action: 'mesg',
+      action: 'wake',
     }
   }
 

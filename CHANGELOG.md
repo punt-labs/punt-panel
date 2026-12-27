@@ -26,6 +26,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- The heading showed the folder's name even when the session had a title.
+- Biff's row says `Wake on` or `Wake off`, as in OpenCode, not `mesg on`.
 - The count of Biff sessions changed when the session's shell moved to another
   folder. It now stays with the folder Claude Code started in.
 - A long folder path is cut at a folder name, not inside one.
