@@ -91,6 +91,10 @@ export class Folds {
     }
   }
 
+  get known(): boolean {
+    return this.#choices.isKnown
+  }
+
   get wanted(): boolean {
     return this.#wanted
   }

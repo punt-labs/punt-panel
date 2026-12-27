@@ -12,7 +12,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Pi shows Biff unread counts and Lux scene and wake status from compatible
   extensions in the same session. The sidebar also shows the conversation name,
   context usage, registered MCP tool counts and working directory with branch.
-- Pi remembers the `/panel` sidebar choice and which headings you folded.
+- Pi remembers `/punt-panel show` or `/punt-panel hide` and which headings you
+  folded. `/punt-panel` alone reports the choice without changing it.
 
 - A sidebar, and a one-line bar for narrow or non-fullscreen terminals, shared
   by all Punt Labs tools.

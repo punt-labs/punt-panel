@@ -78,7 +78,7 @@ async function sidebarChoice(session: LiveSession, home: DisposableHome): Promis
   // Block writes without changing permissions or relying on the current user.
   const blocked = join(home.path, '.pi', 'agent', 'punt-panel')
   writeFileSync(blocked, 'blocked', { flag: 'wx' })
-  await session.command('/panel')
+  await session.command('/punt-panel hide')
   await session.until('sidebar hidden', () => fits(session.screen(), 144, false))
   await session.command('/reload')
   await session.until(
@@ -88,7 +88,7 @@ async function sidebarChoice(session: LiveSession, home: DisposableHome): Promis
   unlinkSync(blocked)
   const hidden = join(blocked, 'folds', '.hidden')
   await session.until('unsaved choice retried after reload', () => existsSync(hidden))
-  await session.command('/panel')
+  await session.command('/punt-panel show')
   await session.until(
     'sidebar restored',
     () => !existsSync(hidden) && fits(session.screen(), 144, true),
