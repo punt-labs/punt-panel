@@ -1,10 +1,25 @@
 import type { Component } from '@earendil-works/pi-tui'
 
 import { Container } from '@earendil-works/pi-tui'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { after, before } from 'node:test'
 
 import type { PanelSection } from '../../plugin/types'
 import type { Widget } from '../dock'
 import type { Host } from '../index'
+
+// Pi's saved choices belong to the person, never to a test process.
+const environment = process.env
+const agent = mkdtempSync(join(tmpdir(), 'panel-agent-'))
+before(() => {
+  process.env = { ...environment, PI_CODING_AGENT_DIR: agent }
+})
+after(() => {
+  process.env = environment
+  rmSync(agent, { force: true, recursive: true })
+})
 
 /** Deliberately reversed: the panel, not the sender, controls order. */
 export const samples: PanelSection[] = [
@@ -57,6 +72,7 @@ export class Session implements Host {
       this.listeners.get(name)?.(message)
     },
   }
+  info: object = {}
   widget: Widget | undefined
   on(name: string, callback: Parameters<Host['on']>[1]): void {
     this.callbacks.set(name, callback)
@@ -67,6 +83,7 @@ export class Session implements Host {
       {
         mode,
         sessionManager: { getSessionId: () => 'local' },
+        ...this.info,
         ui: {
           notify: (text: string): void => {
             this.notices.push(text)

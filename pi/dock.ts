@@ -3,6 +3,8 @@ import type { Component, TUI } from '@earendil-works/pi-tui'
 import { HStack } from '@earendil-works/pi-tui'
 
 import type { PanelSection } from '../plugin/types'
+import type { Details } from './context'
+import type { Folds } from './folds'
 
 import { canShowSidebar } from '../plugin/hooks/terminal'
 import { TAKEN_COLUMNS } from '../plugin/hooks/theme'
@@ -11,6 +13,7 @@ import { bar, heightOf, sidebar } from './view'
 /** The layout surface Pi passes to a widget. */
 export type Screen = Pick<TUI, 'mode'> & {
   terminal: { columns: number; rows: number }
+  requestRender?(): void
   setLayoutRoot?: (root: Component) => void
 }
 
@@ -49,7 +52,11 @@ export class Dock implements Widget {
   readonly #screen: Screen
   readonly #sections: readonly PanelSection[]
   readonly #warn: () => void
+  readonly #folds: Folds | undefined
+  readonly #headings = new Map<number, string>()
   readonly #read: typeof mounted
+  readonly #metadata: (() => Details) | undefined
+  readonly #update: ((sections: readonly PanelSection[], width?: number) => void) | undefined
   #layout: HStack | undefined
   #original: Component | undefined
   #mode: Screen['mode']
@@ -57,8 +64,21 @@ export class Dock implements Widget {
   #disposed = false
   #fallback = false
 
-  constructor(screen: Screen, sections: readonly PanelSection[], warn: () => void, read = mounted) {
-    this.#read = read
+  constructor(
+    screen: Screen,
+    sections: readonly PanelSection[],
+    warn: () => void,
+    options: {
+      read?: typeof mounted
+      folds?: Folds
+      metadata?: () => Details
+      update?: (sections: readonly PanelSection[], width?: number) => void
+    } = {},
+  ) {
+    this.#folds = options.folds
+    this.#update = options.update
+    this.#metadata = options.metadata
+    this.#read = options.read ?? mounted
     this.#screen = screen
     this.#mode = screen.mode
     this.#sections = sections
@@ -75,7 +95,20 @@ export class Dock implements Widget {
         invalidate: () => {
           this.invalidate()
         },
-        render: (width: number): string[] => sidebar(this.#sections, width, screen.terminal.rows),
+        render: (width: number): string[] =>
+          sidebar(this.#sections, width, screen.terminal.rows, {
+            metadata: this.#metadata?.(),
+            folds: this.#folds,
+            headings: this.#headings,
+          }),
+        handleMouse: event => {
+          const id = this.#headings.get(event.y)
+          if (!id || this.#disposed || event.button !== 'left' || !this.#ownsLayout()) {
+            return undefined
+          }
+          if (event.type === 'click') void this.#folds?.toggle(id)
+          return { handled: true }
+        },
       }
       const layout = new HStack([
         { component: original, basis: 0, grow: 1, minSize: 1 },
@@ -108,9 +141,11 @@ export class Dock implements Widget {
 
   #wide(columns: number): boolean {
     return (
+      this.#folds?.wanted !== false &&
       !this.#fallback &&
-      heightOf(this.#sections) <= this.#screen.terminal.rows &&
-      canShowSidebar({ columns, isFullscreen: this.#screen.mode === 'fullscreen' })
+      canShowSidebar({ columns, isFullscreen: this.#screen.mode === 'fullscreen' }) &&
+      heightOf(this.#sections, { metadata: this.#metadata?.(), folds: this.#folds }) <=
+        this.#screen.terminal.rows
     )
   }
 
@@ -142,9 +177,9 @@ export class Dock implements Widget {
   render(width: number): string[] {
     if (this.#disposed) return []
     if (this.#mode !== this.#screen.mode) this.#switchMode()
-    return this.#wide(this.#screen.terminal.columns) && this.#ownsLayout()
-      ? []
-      : [bar(this.#sections, width)]
+    const wide = this.#wide(this.#screen.terminal.columns) && this.#ownsLayout()
+    this.#update?.(this.#sections, wide ? undefined : width)
+    return wide ? [] : [bar(this.#sections, width)]
   }
 
   invalidate(): void {

@@ -114,9 +114,11 @@ void test('a failed verification restores chat even if the reader stays broken',
     () => {
       warnings++
     },
-    () => {
-      if (++reads > 1) throw new Error('cannot verify the layout')
-      return screen.chat
+    {
+      read: () => {
+        if (++reads > 1) throw new Error('cannot verify the layout')
+        return screen.chat
+      },
     },
   )
   assert.equal(screen.root, screen.chat)

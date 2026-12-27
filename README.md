@@ -15,11 +15,26 @@ answer presses, with the same action in both forms.
 ## Pi preview
 
 From the repository root, start `pi -e .` to load the local extension. It
-stays out of the way until another Pi extension sends a section. The first
-version displays sections only. The sample Biff and Lux data are in the tests,
-not in your session. Presses, folding and the real providers come later.
+shows the current conversation’s Biff mailbox and Lux connection when their
+Pi extensions are installed. Older extensions that do not report status show
+as unavailable, not as an empty mailbox or an empty display. The panel does
+not connect either service or change wake.
+
+Use `/panel` to switch between the sidebar and the one-line bar. Click a
+heading marked `▼` or `▶` to fold or expand it. The panel remembers both
+choices across reloads and restarts. Resizing never changes the saved choice.
+
+The panel asks a connected Biff session for status every 15 seconds. It never
+reads mail. The Pi Tools bridge also reports the last successful online count
+and its local time. `/biff wake` controls automatic turns independently of
+message notifications. Lux sends the wake setting and titles of scenes owned by this
+conversation, not their contents. Both use Pi’s local event bus.
 
 In fullscreen, the sidebar reserves 42 columns without covering the editor.
+It shows the conversation name (or folder), context usage when known, and the
+working directory. The cache percentage describes the latest assistant prompt.
+MCP counts are registered tools, not a connection check. Use `/mcp` for live
+server status. These details never add a second line above the editor.
 A terminal too short for all sections gets the one-line bar instead. If Pi
 cannot supply its current layout, the panel explains once and uses the bar.
 Regular mode always uses the bar. `make test-pi-live` checks

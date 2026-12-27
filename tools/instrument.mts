@@ -42,7 +42,7 @@ export function instrumentPi(): { copy: string; reports: string; files: Coverage
   const reports = join(copy, 'reports')
   rmSync(copy, { recursive: true, force: true })
   mkdirSync(reports, { recursive: true })
-  for (const folder of ['pi', 'plugin']) {
+  for (const folder of ['pi', 'plugin', 'providers']) {
     cpSync(join(ROOT, folder), join(copy, folder), {
       recursive: true,
       filter: from => !isEngineTypes(from),
