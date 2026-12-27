@@ -28,8 +28,8 @@ A failure on main, in Release or in a Nightly of main is announced to the team
 through Biff, and the person who merged last fixes it. A run that is cancelled or
 runs out of time is announced only for Nightly.
 
-The slowest check on a pull request is Tests, at about two minutes. The limit is
-ten.
+The slowest check on a pull request is Lint, at about a minute and a half. The
+limit is ten.
 
 A secret found by mistake goes in `.gitleaksignore` as `path:rule:line`, with a
 comment saying why it is not one. A `gitleaks:allow` comment has no effect. A real one is revoked first: it stays in the
