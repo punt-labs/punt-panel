@@ -20,7 +20,7 @@
         in
         {
           devShells.default = pkgs.mkShellNoCC {
-            packages = with pkgs; [ actionlint diffutils gh git gitleaks gnugrep gnumake nodejs_24 shellcheck tmux ];
+            packages = with pkgs; [ actionlint diffutils gh git gitleaks gnugrep gnumake nodejs_24 shellcheck tmux zizmor ];
             # Not on PATH as `claude`: the one you work in stays your own.
             PUNT_PANEL_CLAUDE = "${claude}/bin/claude";
             PUNT_PANEL_TMUX = "${pkgs.tmux}/bin/tmux";

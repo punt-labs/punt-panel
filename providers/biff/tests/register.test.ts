@@ -1,4 +1,5 @@
 import type { On } from 'claude-code'
+
 import { expect, mock, test } from 'claude-code/testing'
 
 import { FakePanel, START, printed } from './panel'

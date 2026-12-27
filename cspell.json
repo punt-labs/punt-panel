@@ -1,0 +1,29 @@
+{
+  "version": "0.2",
+  "language": "en-US",
+  "ignorePaths": [
+    ".claude/settings.json",
+    ".git",
+    ".gitignore",
+    ".punt-labs",
+    "flake.lock",
+    "nix",
+    "flake.nix",
+    "package-lock.json"
+  ],
+  "ignoreRegExpList": ["\\w+…"],
+  "words": [
+    "biffd",
+    "cachix",
+    "CDPATH",
+    "envrc",
+    "instrumenter",
+    "katex",
+    "mesg",
+    "pressable",
+    "Qodo",
+    "resends",
+    "undrawn",
+    "zizmor"
+  ]
+}

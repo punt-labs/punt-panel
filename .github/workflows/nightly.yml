@@ -16,10 +16,11 @@ concurrency:
 
 jobs:
   changed:
+    name: changed
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
-      actions: read
+      actions: read # to find the last run
     outputs:
       run: ${{ steps.compare.outputs.run }}
     steps:
@@ -38,6 +39,7 @@ jobs:
           fi
 
   check:
+    name: check (${{ matrix.os }})
     needs: changed
     if: needs.changed.outputs.run == 'true'
     strategy:
@@ -54,8 +56,21 @@ jobs:
       - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
       - run: nix develop --command make check
 
+  # A package can become vulnerable on a day when main does not change.
+  packages:
+    name: packages
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+      - run: nix develop --command make audit
+
   notify:
-    needs: [changed, check]
+    name: notify
+    needs: [changed, check, packages]
     if: >-
       ${{ always() && github.ref == 'refs/heads/main' &&
           (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')) }}

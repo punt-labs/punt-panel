@@ -64,7 +64,9 @@ export function splitOutput(output: string): { hits: Set<string>; text: string }
 function count(file: FileCoverageData, [kind, id = '', arm = '']: readonly string[]): void {
   const counters = kind === 'b' ? file.b[id] : { s: file.s, f: file.f }[kind ?? '']
   const key = kind === 'b' ? arm : id
-  if (!counters || !(key in counters)) throw new Error(`Unknown counter ${kind} ${id} ${arm}`)
+  if (!counters || !Object.hasOwn(counters, key)) {
+    throw new Error(`Unknown counter ${kind} ${id} ${arm}`)
+  }
   if (Array.isArray(counters)) counters[Number(key)] = 1
   else counters[key] = 1
 }

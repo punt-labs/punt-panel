@@ -7,6 +7,8 @@ import { BUILD, CLAUDE, ROOT, TMUX, mustPass, run } from './project.mts'
 
 /** Never sent anywhere useful: it only gets a session past the sign-in screen. */
 const KEY = 'no-such-key'
+/** Starts every terminal control sequence. */
+const ESCAPE = '\u{1B}'
 const WAIT_MS = 45_000
 
 /** A person's home folder that has nothing in it but the answers to first-run questions. */
@@ -88,9 +90,9 @@ export class LiveSession {
   click(text: string): void {
     const lines = this.screen().split('\n')
     const row = lines.findIndex(line => line.includes(text))
-    if (row < 0) throw new Error(`Not on screen: ${text}\n${lines.join('\n')}`)
+    if (row === -1) throw new Error(`Not on screen: ${text}\n${lines.join('\n')}`)
     const at = `${(lines[row] ?? '').indexOf(text) + 1};${row + 1}`
-    this.#tmux('send-keys', '-l', `\u001B[<0;${at}M\u001B[<0;${at}m`)
+    this.#tmux('send-keys', '-l', `${ESCAPE}[<0;${at}M${ESCAPE}[<0;${at}m`)
   }
 
   resize(columns: number): void {

@@ -8,20 +8,27 @@ Claude Code version come from the Nix shell, so both get the same results.
 | `make test` | Each mod works in the real engine, with a fake terminal, store and tools | `plugin/tests`, `providers/*/tests` |
 | `make coverage` | Tests still run all the code they ran before | `coverage.json` counts the known gaps |
 | `make test-live` | The mods install and work in a real session: bar, sidebar, clicks, resizing, restarts | `tools/installed.mts` |
-| `make lint` | Type-aware rules, size limits, and that no source file is left out | `eslint.config.mts`, `tools/inventory.mts` |
+| `make lint` | Type-aware rules, import order, comments on what is exported, size limits | `eslint.config.mts` |
+| `make inventory` | No source file is left out of these checks, and every package is pinned | `tools/inventory.mts` |
+| `make unused` | No file, export or package is left over | `knip.json` |
+| `make spelling` | Code and docs are spelled correctly | `cspell.json` holds our own words |
+| `make duplicates` | No package is installed twice without need | `tools/duplicates.mts` |
 | `make typecheck` | Mods, tests and tools, against the engine's own types | `tsconfig.json`, `tools/tsconfig.json` |
 | `make validate` | Claude Code accepts each mod | |
 | `make test-tools` | The coverage and release tools themselves | `tools/tests` |
-| `make workflows` | The GitHub workflows are valid | `.github/workflows` |
+| `make workflows` | The GitHub workflows are valid, and safe from known attacks | `.github/workflows`, `.github/zizmor.yml` |
 | `make secrets` | No commit, merges included, holds a key or password that Gitleaks recognizes | `.gitleaks.toml` |
-| `make docs` | The Markdown is well formed | `.markdownlint.jsonc` |
+| `make docs` | The Markdown is well formed, and links between files work | `.markdownlint.jsonc` |
+
+`make audit` is not part of `make check`, because its answer can change on a day
+when the code does not. It looks for vulnerable or tampered packages every night.
 
 ## When it runs
 
 | Workflow | When | What |
 | --- | --- | --- |
 | Lint, Tests, Docs | Every pull request and push to main | `make check` in parts, on Linux |
-| Nightly | Each night main has changed, or by hand | `make check` on Linux and macOS |
+| Nightly | Every night, or by hand | `make audit`; and `make check` on Linux and macOS when main has changed |
 | Release | A version tag | `make check` on Linux and macOS, then the GitHub release |
 
 A failure on main, in Release or in a Nightly of main is announced to the team
@@ -50,6 +57,17 @@ They match Punt Labs' Python standard: 300 lines a file, 50 a function, 4
 parameters, 3 classes a file, complexity 10. No file can switch a rule off for
 itself. Panel modules import inward only; `LAYERS` in `eslint.config.mts` has
 the order.
+
+## Where the rules come from
+
+They are Punt Labs' TypeScript host rules, plus what Pi, typescript-eslint and
+TanStack Query check in their own code. A rule that is off has its reason beside
+it in `eslint.config.mts`. Theirs that do not apply here: package size and
+publishing checks, since the mods are not npm packages, and their test-runner
+rules, since Claude Code's test kit is not one they know.
+
+`.npmrc` installs exact versions, at least a week old, and never runs a package's
+own install scripts.
 
 ## Coverage
 

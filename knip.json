@@ -1,0 +1,12 @@
+{
+  "$schema": "./node_modules/knip/schema.json",
+  "entry": [
+    "plugin/hooks/register.ts",
+    "providers/*/hooks/register.ts",
+    "{plugin,providers/*}/tests/*.test.ts",
+    "tools/tests/*.test.mts",
+    "tools/release.mts"
+  ],
+  "project": ["{plugin,providers/*}/{hooks,tests,types}/**/*.{ts,tsx}", "tools/**/*.mts", "*.mts"],
+  "ignoreDependencies": ["claude-code"]
+}

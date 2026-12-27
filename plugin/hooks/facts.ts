@@ -1,5 +1,6 @@
-import { atom, read, update } from 'claude-code'
 import type { EngineInterface } from 'claude-code'
+
+import { atom, read, update } from 'claude-code'
 
 import type { PanelFacts } from '../types'
 
@@ -17,6 +18,7 @@ type Usage = {
   cost?: { usd: number } | undefined
 }
 
+/** What the top of the sidebar says about this session. */
 export function readFacts($: EngineInterface): Promise<PanelFacts> {
   return read($, facts)
 }
@@ -26,11 +28,13 @@ export async function setTitle($: EngineInterface, title: string | undefined): P
   if (title) await update($, facts, now => ({ ...now, title }))
 }
 
+/** Takes a usage report that an event carried. */
 export async function setUsage($: EngineInterface, { context, cost }: Usage): Promise<void> {
   const { tokens, percent } = context
   await update($, facts, now => ({ ...now, tokens, percent, usd: cost?.usd }))
 }
 
+/** Asks for a usage report when no event has carried one yet. */
 export async function refreshUsage($: EngineInterface): Promise<void> {
   await setUsage($, await $.session.usage())
 }

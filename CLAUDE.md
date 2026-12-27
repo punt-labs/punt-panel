@@ -7,7 +7,7 @@ sidebar is the reference for look and behavior.
   `hooks/section.ts`. `hooks/register.ts` only connects events to the rest.
 - `providers/<tool>/` are separate mods that only send data and answer presses.
   They never draw and never learn which form is on screen. Each is installed
-  alone, so shared code is copied; `make lint` checks that the copies match.
+  alone, so shared code is copied; `make inventory` checks that the copies match.
 - `$.panel.put` and `remove` do their work inside the added noun, not in hooks.
   A tool calls them while answering a press, and Claude Code skips a mod's hooks
   on a call that mod itself set off.

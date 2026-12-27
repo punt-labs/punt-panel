@@ -12,6 +12,7 @@ export const SIDEBAR_ABOVE = 120
 /** OpenCode's sidebar colors as its terminal paints them. */
 export const BACKGROUND = '#141414'
 
+/** OpenCode's color for each meaning a tool can give its text. */
 export const COLORS: Record<PanelTone, string> = {
   normal: '#ffffff',
   muted: '#808080',

@@ -1,5 +1,6 @@
 import { SIDEBAR_ABOVE, TAKEN_COLUMNS } from './theme'
 
+/** What Claude Code tells a drawing about the terminal. */
 export type Size = { columns: number; isFullscreen?: boolean | undefined }
 
 /** Whether a terminal of this size can show the sidebar: OpenCode's rule. */

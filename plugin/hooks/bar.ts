@@ -1,4 +1,5 @@
 import type { PanelSection, PanelTone } from '../types'
+
 import { inOrder } from './section'
 import { fit, widthOf } from './text'
 
@@ -26,7 +27,7 @@ function urgency(section: PanelSection): number {
 
 /** All but the least urgent section, or among equals the one furthest down. */
 function withoutLeastUrgent(sections: readonly PanelSection[]): PanelSection[] {
-  const least = Math.min(...sections.map(urgency))
+  const least = Math.min(...sections.map(one => urgency(one)))
 
   return sections.toSpliced(
     sections.findLastIndex(one => urgency(one) === least),

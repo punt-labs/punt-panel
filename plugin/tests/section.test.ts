@@ -12,8 +12,11 @@ test('a tool cannot flood the panel or break its lines', () => {
   expect(admitted.summary.text).toBe('a b')
 })
 
+/** Escape, bell, a direction mark and a line separator. */
+const CONTROLS = '\u{1B}\u{7}\u{200E}\u{2028}'
+
 test('control characters are removed from everything a tool sends', () => {
-  const dirty = 'a\u001B\u0007\u200E\u2028b'
+  const dirty = `a${CONTROLS}b`
   const rows = [{ left: { text: dirty }, right: { text: dirty } }]
   const admitted = admit({ id: 'x', title: dirty, summary: { text: dirty }, rows })
   const [row] = admitted.rows

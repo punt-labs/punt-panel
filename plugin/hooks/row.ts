@@ -1,4 +1,5 @@
 import type { PanelRow } from '../types'
+
 import { fit, widthOf } from './text'
 
 /** Columns kept for status dots; rows without one line up with rows that have it. */

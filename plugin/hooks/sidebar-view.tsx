@@ -2,6 +2,7 @@ import type { ElementTable, RenderElement } from 'claude-code'
 
 import type { PanelFacts, PanelRow, PanelSection, PanelText } from '../types'
 import type { OnPress } from './bar-view'
+
 import { nameOf } from './facts'
 import { gutterOf, halves } from './row'
 import { fit, fitPath, widthOf } from './text'
@@ -15,6 +16,7 @@ export type SidebarModel = {
   height: number
 }
 
+/** What the sidebar calls when the person presses a row or a title. */
 export type SidebarActions = { onPress: OnPress; onFold: (id: string) => Promise<void> }
 
 /** Draws the sidebar in OpenCode's layout. */

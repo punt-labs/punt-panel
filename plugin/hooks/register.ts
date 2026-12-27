@@ -1,5 +1,7 @@
 import type { EngineInterface, On, Register } from 'claude-code'
 
+import type { Edit } from './tools'
+
 import { Backoff } from './backoff'
 import { inBar } from './bar'
 import { BarView } from './bar-view'
@@ -16,7 +18,6 @@ import {
 } from './sidebar'
 import { SidebarView } from './sidebar-view'
 import { SHAPE, everySection, panelOf, press } from './tools'
-import type { Edit } from './tools'
 
 const PLACE_MS = 5000
 const commandBackoff = new Backoff()
@@ -130,12 +131,13 @@ function draw(on: On): void {
     seeTerminal($, e.viewport)
     if (e.props.hasSurvey || (await readDocked($))) return next(e)
     const shown = inBar(await everySection($), e.props.bodyColumns)
-    if (shown.length === 0) return next(e)
-
-    return new BarView($.ui.resolve(e), (section, action) => press($, section, action)).draw(shown)
+    return shown.length === 0
+      ? next(e)
+      : new BarView($.ui.resolve(e), (section, action) => press($, section, action)).draw(shown)
   })
 }
 
+/** Where Claude Code enters the mod. */
 export const register: Register = on => {
   addPanel(on)
   followSession(on)

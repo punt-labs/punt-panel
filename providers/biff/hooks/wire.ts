@@ -47,5 +47,5 @@ export function parseSessions(text: string): Session[] {
   const raw: unknown = JSON.parse(text)
   if (!Array.isArray(raw)) throw new TypeError('not a Biff session list')
 
-  return raw.filter(isFields).map(sessionIn)
+  return raw.filter(isFields).map(one => sessionIn(one))
 }

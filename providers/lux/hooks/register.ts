@@ -40,6 +40,7 @@ async function poll($: EngineInterface): Promise<void> {
   })
 }
 
+/** Where Claude Code enters the mod. */
 export const register: Register = on => {
   on('session.start', ($, e, next) => {
     void poll($)

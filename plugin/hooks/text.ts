@@ -13,12 +13,13 @@ const WIDE: readonly (readonly [number, number])[] = [
 ]
 
 function widthOfOne(grapheme: string): number {
-  if (/\p{Emoji_Presentation}|\uFE0F/u.test(grapheme)) return 2
+  if (/\p{Emoji_Presentation}|\u{FE0F}/u.test(grapheme)) return 2
   const code = Number(grapheme.codePointAt(0))
 
   return WIDE.some(([first, last]) => first <= code && code <= last) ? 2 : 1
 }
 
+/** Terminal columns, where emoji and East Asian characters take two. */
 export function widthOf(text: string): number {
   let width = 0
   for (const { segment } of graphemes.segment(text)) width += widthOfOne(segment)

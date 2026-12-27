@@ -11,13 +11,15 @@ import { CLAUDE, ROOT, mustPass, run } from './project.mts'
 const TYPES = join(ROOT, 'plugin/.claude-plugin/types')
 const FILES = ['claude-code', 'claude-code-tools'].map(name => join(TYPES, name, 'index.d.ts'))
 
-const [version = ''] = mustPass('claude', await run(CLAUDE, ['--version'])).split(' ')
+const [version = ''] = mustPass('claude', await run(CLAUDE, ['--version'])).split(' ', 1)
 
 function isCurrent(): boolean {
   const [api = ''] = FILES
-  if (!FILES.every(file => existsSync(file))) return false
 
-  return readFileSync(api, 'utf8').startsWith(`// Written by Claude Code ${version}.`)
+  return (
+    FILES.every(file => existsSync(file)) &&
+    readFileSync(api, 'utf8').startsWith(`// Written by Claude Code ${version}.`)
+  )
 }
 
 if (!isCurrent()) {

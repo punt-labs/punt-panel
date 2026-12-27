@@ -1,9 +1,11 @@
 import type { ElementTable, RenderElement } from 'claude-code'
 
 import type { PanelSection } from '../types'
+
 import { SEPARATOR } from './bar'
 import { COLORS } from './theme'
 
+/** Called with the section and the action of the row that was pressed. */
 export type OnPress = (section: string, action: string) => Promise<void>
 
 /** Draws the one line above the prompt. */

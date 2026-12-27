@@ -1,10 +1,13 @@
-import { atom, read } from 'claude-code'
 import type { EngineInterface } from 'claude-code'
 
+import { atom, read } from 'claude-code'
+
 import type { Panel, PanelAnswer, PanelSection } from '../types'
+
 import { mcpSection } from './mcp'
 import { MAX_SECTIONS, admit, inOrder, isId, unavailable, without, withSection } from './section'
 
+/** Changes when the stored sections do, so that a reload drops the old ones. */
 export const SHAPE = 'sections-1'
 
 const sections = atom({ plugin: 'punt-panel', key: 'sections' } as const, [], {
@@ -44,8 +47,8 @@ export function panelOf(change: (edit: Edit) => Promise<boolean>): Panel {
 
 /** Every section on show, Claude Code's own MCP servers first. */
 export async function everySection($: EngineInterface): Promise<PanelSection[]> {
-  const { value } = await $.state.get({ plugin: 'engine', key: 'servers' })
-  const mcp = mcpSection(value ?? [])
+  const { value = [] } = await $.state.get({ plugin: 'engine', key: 'servers' })
+  const mcp = mcpSection(value)
   const tools = await read($, sections)
 
   return inOrder(mcp ? [mcp, ...tools] : tools)
