@@ -31,6 +31,7 @@ matches its wording, spacing and colors.
    colors, and `auto` and custom themes do not say whether they are light or dark.
    In Claude Code the sidebar has no background, because Claude Code paints a gray
    frame around one that has. In Pi it is OpenCode's `#141414`.
+   Under the pointer a pressable row gets the gray of a person's message.
 2. **Text is 37 columns wide,** as in OpenCode, with one blank row between
    sections and the folder and branch pinned at the bottom. The bar has a blank
    row above it too, unless it gets only one row.

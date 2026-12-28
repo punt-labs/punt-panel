@@ -151,11 +151,21 @@ export class LiveSession {
 
   /** Clicks the first place on the screen that shows this text. */
   click(text: string): void {
+    const at = this.#placeOf(text)
+    this.#tmux('send-keys', '-l', `${ESCAPE}[<0;${at}M${ESCAPE}[<0;${at}m`)
+  }
+
+  /** Moves the pointer onto it without a click. */
+  pointAt(text: string): void {
+    this.#tmux('send-keys', '-l', `${ESCAPE}[<35;${this.#placeOf(text)}M`)
+  }
+
+  #placeOf(text: string): string {
     const lines = this.screen().split('\n')
     const row = lines.findIndex(line => line.includes(text))
     if (row === -1) throw new Error(`Not on screen: ${text}\n${lines.join('\n')}`)
-    const at = `${(lines[row] ?? '').indexOf(text) + 1};${row + 1}`
-    this.#tmux('send-keys', '-l', `${ESCAPE}[<0;${at}M${ESCAPE}[<0;${at}m`)
+
+    return `${(lines[row] ?? '').indexOf(text) + 1};${row + 1}`
   }
 
   resize(columns: number): void {

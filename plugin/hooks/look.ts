@@ -1,13 +1,21 @@
-import type { Color, ConfigSetResult, EngineInterface } from 'claude-code'
+import type { Color, ConfigSetResult, EngineInterface, TextHoverProps } from 'claude-code'
 
 import { atom, read, update } from 'claude-code'
 
 import type { PanelTone } from '../types'
 
-import { COLORS, OWN_COLORS } from './theme'
+import { COLORS, HOVERED, OWN_COLORS } from './theme'
 
 /** The color of each meaning a tool can give its text. */
 export type Colors = Record<PanelTone, Color>
+
+/**
+ * What gives a pressable text one quiet background under the pointer. Claude Code
+ * swaps its two colors there and no mod can stop it, so they are given swapped.
+ */
+export function pointedAt(color: Color): TextHoverProps {
+  return { color: HOVERED, backgroundColor: color }
+}
 
 /** Whether the theme is the plain dark one, which OpenCode's colors are for. */
 const isDark = atom({ plugin: 'punt-panel', key: 'isDark' } as const, true, { shape: 'isDark-1' })

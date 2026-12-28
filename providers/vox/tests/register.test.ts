@@ -4,7 +4,7 @@ import { FakeVox } from './fake-vox'
 import { FakePanel, START } from './panel'
 import { BAND, presser } from './presser'
 
-test('Vox is asked for as long as the session lasts, through failures', async ($, on) => {
+test('Vox is asked again when the panel refuses, and sent only when changed', async ($, on) => {
   const clock = mock.clock(on)
   const panel = new FakePanel(on)
   const vox = new FakeVox(on)
@@ -17,15 +17,24 @@ test('Vox is asked for as long as the session lasts, through failures', async ($
   await clock.advance(60_000)
   expect(panel.puts).toBe(2)
   expect([...vox.folders]).toEqual(['/work'])
-  for (const exitCode of [undefined, 1]) {
+})
+
+for (const exitCode of [undefined, 1]) {
+  test(`Vox is still asked for after two minutes of exit code ${exitCode}`, async ($, on) => {
+    const clock = mock.clock(on)
+    const panel = new FakePanel(on)
+    const vox = new FakeVox(on)
+    await $.session.start(START)
+    await clock.advance(1)
+    expect(panel.lines).toContain('Voice on')
     vox.exitCode = exitCode
     await clock.advance(120_000)
     expect(panel.shown).toBe('unavailable')
     vox.exitCode = 0
     await clock.advance(31_000)
     expect(panel.lines).toContain('Voice on')
-  }
-})
+  })
+}
 
 test('a section the panel had no room for is sent again', async ($, on) => {
   const clock = mock.clock(on)

@@ -1,9 +1,10 @@
-import type { ElementTable, RenderElement } from 'claude-code'
+import type { Color, ElementTable, RenderElement } from 'claude-code'
 
 import type { PanelSection } from '../types'
 import type { Colors } from './look'
 
 import { SEPARATOR } from './bar'
+import { pointedAt } from './look'
 
 /** Called with the section and the action of the row that was pressed. */
 export type OnPress = (section: string, action: string) => Promise<void>
@@ -39,19 +40,29 @@ export class BarView {
   }
 
   #cell({ id, title, summary, action }: PanelSection): RenderElement {
-    const { Button, Text } = this.#ui
+    const { Box, Button, Text } = this.#ui
+    const { normal } = this.#colors
+    const color = this.#colors[summary.tone ?? 'muted']
+    const hover = (own: Color) => (action === undefined ? {} : { hover: pointedAt(own) })
     const words = (
       <Text>
-        <Text color={this.#colors.normal}>{title}</Text>
-        <Text color={this.#colors[summary.tone ?? 'muted']}> {summary.text}</Text>
+        <Text color={normal} {...hover(normal)}>
+          {title}
+        </Text>
+        <Text color={color} {...hover(color)}>
+          {' '}
+          {summary.text}
+        </Text>
       </Text>
     )
     if (action === undefined) return words
 
     return (
-      <Button key={`bar:${id}`} plain onPress={() => this.#onPress(id, action)}>
-        {words}
-      </Button>
+      <Box key={`at:${id}`}>
+        <Button key={`bar:${id}`} plain onPress={() => this.#onPress(id, action)}>
+          {words}
+        </Button>
+      </Box>
     )
   }
 }
