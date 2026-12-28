@@ -3,9 +3,13 @@ import type { EngineInterface, Register } from 'claude-code'
 import type { VoxStatus } from './voice'
 
 import { Backoff } from './backoff'
-import { parseStatus, voxSection } from './voice'
+import { isVoxCall } from './tool-call'
+import { parseMusic, parseStatus, voxSection } from './voice'
 
-/** Each question starts two programs, so it is not asked often. */
+/**
+ * Each question starts two programs, so it is not asked often. This is for what
+ * others change: this session's own changes are asked about at once.
+ */
 const POLL_MS = 30_000
 /** Asking which folder the session is in starts nothing. */
 const FOLDER_MS = 1000
@@ -53,17 +57,26 @@ async function vox($: EngineInterface, cwd: string, args: readonly string[]): Pr
 
 type Answer = { status: VoxStatus; folder: string }
 
-async function ask($: EngineInterface): Promise<Answer | undefined> {
+/** Resolves to what Vox answers. The music comes sooner, so `onMusic` gets it first. */
+async function ask(
+  $: EngineInterface,
+  onMusic: (text: string) => void,
+): Promise<Answer | undefined> {
   try {
     // Vox's hooks go by the folder the session is in now, not where it started.
     const cwd = await $.session.cwd()
     asked = cwd
-    const [settings, music] = await Promise.all([
-      vox($, cwd, ['status', '--json']),
-      vox($, cwd, ['music', 'status', '--json']),
-    ])
+    const playing = vox($, cwd, ['music', 'status', '--json'])
+    // A failure is met below, where both are awaited.
+    playing.then(onMusic).catch(() => undefined)
+    const [settings, music] = await Promise.all([vox($, cwd, ['status', '--json']), playing])
+    const here = parseStatus(settings, music)
+    const root = await $.session.root()
 
-    return { status: parseStatus(settings, music), folder: cwd }
+    // A visit to a folder without Vox does not turn it off for the session.
+    return root === cwd || here.isOn
+      ? { status: here, folder: cwd }
+      : { status: parseStatus(await vox($, root, ['status', '--json']), music), folder: root }
   } catch {
     return undefined
   }
@@ -73,7 +86,11 @@ async function ask($: EngineInterface): Promise<Answer | undefined> {
 async function refresh($: EngineInterface): Promise<boolean> {
   turns += 1
   const mine = turns
-  const answer = await ask($)
+  const answer = await ask($, text => {
+    if (mine !== turns || !status) return
+    status = { ...status, ...parseMusic(text) }
+    void show($)
+  })
   if (mine === turns) {
     status = answer?.status
     folder = answer?.folder ?? folder
@@ -146,6 +163,14 @@ export const register: Register = on => {
     })
 
     return next(e)
+  })
+
+  // Claude may have changed something in Vox.
+  on('tool.call', async ($, e, next) => {
+    const result = await next(e)
+    if (isVoxCall(e)) void refresh($)
+
+    return result
   })
 
   on('panel.press', { section: 'vox' }, async ($, e, next) => {

@@ -63,7 +63,8 @@ matches its wording, spacing and colors.
 8. **Vox is read with its own command, every 30 seconds.** Its server cannot be
    used: Vox's hook runs on a mod's calls too, and swaps the answer for the line
    people see in the conversation. A press is shown at once, because Vox takes
-   two seconds or more to report its settings.
+   two seconds or more to report its settings. After Claude uses Vox it is asked
+   again without waiting, and the music, which it reports sooner, is shown first.
 9. **The heading is read from the transcript.** Claude Code does not give a mod
    the session's title. A name set with `/rename` wins over the one Claude gives.
 
