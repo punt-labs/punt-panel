@@ -1,5 +1,9 @@
 # Testing
 
+This is punt-kit's
+[testing standard](https://github.com/punt-labs/punt-kit/blob/main/standards/testing.md)
+for this repository.
+
 `make check` runs everything below, on your machine and in CI. The tools and the
 Claude Code version come from the Nix shell, so both get the same results.
 
@@ -8,12 +12,12 @@ Claude Code version come from the Nix shell, so both get the same results.
 | `make test` | Each mod works in the real engine, with a fake terminal, store and tools | `plugin/tests`, `providers/*/tests` |
 | `make coverage` | Tests still run all the code they ran before | `coverage.json` counts the known gaps |
 | `make test-live` | The mods install and work in a real session: bar, sidebar, clicks, resizing, restarts | `tools/installed.mts` |
-| `make lint` | Type-aware rules, import order, comments on what is exported, size limits | `eslint.config.mts` |
+| `make lint` | Formatting, type-aware rules, import order, comments on what is exported, size limits | `eslint.config.mts` |
 | `make inventory` | No source file is left out of these checks or switches one off, and every package is pinned | `tools/inventory.mts` |
 | `make unused` | No file, export or package is left over | `knip.json` |
 | `make spelling` | Code and docs are spelled correctly | `cspell.json` holds our own words |
 | `make typecheck` | Mods, tests and tools, against the engine's own types; Pi's code against a stand-in for them | `tsconfig.json`, `tools/tsconfig.json`, `pi/tsconfig.json` |
-| `make validate` | Claude Code accepts each mod | |
+| `make validate` | Claude Code accepts each mod. `make build` is the same check, since nothing is compiled | |
 | `make test-pi` | Shared modules, Pi layout, session isolation and fallback under the loader Pi uses | `pi/tests` |
 | `make test-pi-live` | A pinned Pi keeps the draft and switches between sidebar and bar; a failing layout reader gives one warning | `tools/pi-installed.mts` |
 | `make test-tools` | The coverage and release tools themselves | `tools/tests` |
@@ -25,25 +29,62 @@ Claude Code version come from the Nix shell, so both get the same results.
 when the code does not. It looks for vulnerable, tampered or needlessly duplicated
 packages, and for GitHub actions with a known vulnerability, every night.
 
+## Where a test belongs
+
+| Kind | Where | What is real |
+| --- | --- | --- |
+| Unit | `plugin/tests`, `providers/*/tests`, `pi/tests`, `tools/tests` | Claude Code's engine for the mods, Pi's loader for `pi/`, and plain Node for `tools/`. The terminal, store and tools are fakes |
+| End to end | `tools/installed.mts`, `tools/pi-installed.mts` | The host program, in a terminal of its own, with the panel loaded |
+
+Three kinds have no tests here:
+
+- **Subprocess:** the mods run `git`, `biff`, `lux` and `vox`, but `make test`
+  fakes them.
+- **Live:** no check calls a real Biff, Lux or Vox. Try a section against its real
+  tool before merging a change to it.
+- **Agent:** no check sends a prompt, so what Claude does after a press on Biff's
+  unread row is not tested.
+
 ## When it runs
 
 | Workflow | When | What |
 | --- | --- | --- |
 | Lint, Tests, Docs | Every pull request and push to main | `make check` in parts, on Linux |
-| Nightly | Each night main has changed, or by hand | `make check` on Linux and macOS |
+| Nightly | Each night, unless main is unchanged since the last good run, or by hand | `make check` on Linux and macOS |
 | Packages | Every night, or by hand | `make audit` |
 | Release | A version tag | `make check` on Linux and macOS, then the GitHub release |
+
+Before a commit, a Git hook scans for keys and passwords. There is no hook before
+a push, so run `make check` yourself. Nothing is checked after a release, because
+the mods are installed from Git and the release is only notes.
 
 A failure on main, in Release or in a nightly run on main is announced to the team
 through Biff, and the person who merged last fixes it. A run that is cancelled or
 runs out of time is announced only for the nightly ones.
 
-The slowest check on a pull request is Lint, at about a minute and a half. The
+The slowest check on a pull request is Lint, at about two and a half minutes. The
 limit is ten.
 
 A secret found by mistake goes in `.gitleaksignore` as `path:rule:line`, with a
 comment saying why it is not one. A `gitleaks:allow` comment has no effect. A real one is revoked first: it stays in the
 history.
+
+## What is verified
+
+| Capability | Claude Code | Pi (preview) |
+| --- | --- | --- |
+| Installed from the marketplace file | `make test-live` | Not verified: it is loaded with `-e` |
+| Sidebar and bar, switching as the terminal is resized | `make test-live` | `make test-pi-live` |
+| Show, hide and folds kept | `make test-live`, across restarts | `make test-pi-live`, across a reload |
+| Colors follow the theme | `make test-live`: dark, light and ANSI dark | Not supported: one set of colors |
+| Presses reach the tool | `make test`, with a fake panel or tool | Not supported |
+| Biff and Lux sections | `make test`, with fakes | `make test-pi`, with fakes |
+| Vox section | `make test`, with a fake `vox` | Not supported |
+| Bar when docking fails | Does not apply | `make test-pi-live` |
+
+They run on Linux for each pull request, and on Linux and macOS at night, with the
+host versions pinned in `nix/claude-code.json` and `package.json`. None signs in to
+an account.
 
 ## Writing tests
 

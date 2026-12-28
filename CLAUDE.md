@@ -18,11 +18,30 @@ reference for look and behavior.
 - Pass `$` only to top-level functions, and read a state atom only in the file
   that defines it. The engine refuses anything else.
 
-Work in the Nix shell (`direnv allow` once, or `nix develop`) and run
-`make check` before a commit. [TESTING.md](TESTING.md) says what each part
-proves and which limits apply. Look at drawing changes in a session with
-`--plugin-dir` too. Every change goes through a pull request.
+## Quality Gates
+
+Work in the Nix shell and run before every commit:
+
+    make check
+
+[CONTRIBUTING.md](CONTRIBUTING.md) has the setup. [TESTING.md](TESTING.md) says
+what each part proves and which limits apply. Look at drawing changes in a
+session with `--plugin-dir` too. Every change goes through a pull request.
 [docs/WORKFLOW.md](docs/WORKFLOW.md) has the steps, releases included.
+
+`.claude/rules/` holds copies of punt-kit's `lang-rules/`. Change them there and
+copy them again, never here.
+
+## Documents
+
+A change updates the documents it makes wrong, in the same pull request.
+
+| Document | For |
+| --- | --- |
+| `README.md`, `plugin/README.md`, `providers/*/README.md` | People using the panel |
+| `docs/ADDING-A-TOOL.md` | Authors of tools that show a section |
+| `CONTRIBUTING.md`, `TESTING.md`, `docs/WORKFLOW.md` | People changing this repository |
+| `DESIGN.md` | Why it is the way it is |
 
 @.punt-labs/biff/CLAUDE.md
 @.punt-labs/punt/CLAUDE.md

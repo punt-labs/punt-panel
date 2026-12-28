@@ -60,7 +60,7 @@ try {
   session.start(170)
   await check('after a restart it is hidden, because a person closed it', shows(BAR))
   await session.command('/punt-panel show')
-  await check('/punt-panel show shows it once more', shows(/▼ Lux/))
+  await check('/punt-panel show shows it once more, still folded', shows(/▶ Biff[\s\S]*▼ Lux/))
   // A color code that starts with 48 paints a background.
   const heading = () => {
     const line =
