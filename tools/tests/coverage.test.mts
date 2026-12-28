@@ -3,7 +3,7 @@ import { test } from 'node:test'
 
 import { problems } from '../baseline.mts'
 import { addHits, mustBeWhole, splitOutput } from '../hits.mts'
-import { captureOutput } from '../project.mts'
+import { run } from '../project.mts'
 
 const NONE = { statements: 0, branches: 0, functions: 0 }
 const HERE = { start: { line: 1, column: 0 }, end: { line: 1, column: 1 } }
@@ -28,14 +28,30 @@ void test('hits are taken out of the output and counted once', () => {
   assert.deepEqual([file.s, file.b], [{ 0: 1 }, { 0: [0, 1] }])
 })
 
-void test('diagnostics cannot split a coverage record across output chunks', () => {
-  const output = captureOutput()
-  const record = Buffer.from('@@COV 雪.ts s 0')
-  const split = Buffer.byteLength('@@COV ') + 1
-  output.stdout(record.subarray(0, split))
-  output.stderr(Buffer.from('diagnostic'))
-  output.stdout(record.subarray(split))
-  const { hits, text } = splitOutput(output.text())
+/** Runs a line of JavaScript as a program of its own. */
+const node = (code: string) => run(process.execPath, ['-e', code])
+
+void test('a program writes to files, which never fill up as a pipe does', async () => {
+  const { output } = await node(`
+    const { fstatSync } = require('fs')
+    console.log(fstatSync(1).isFile(), fstatSync(2).isFile())`)
+  assert.equal(output, 'true true\n')
+})
+
+void test('a program that fails or does not exist is reported', async () => {
+  const failed = await node('console.error("no"); process.exit(3)')
+  assert.deepEqual(failed, { code: 3, output: 'no\n' })
+  await assert.rejects(run('no-such-program', []), /ENOENT/u)
+})
+
+void test('diagnostics cannot split a coverage record', async () => {
+  const { output } = await node(`
+    const record = Buffer.from('@@COV 雪.ts s 0')
+    const { writeSync } = require('fs')
+    writeSync(1, record.subarray(0, 7))
+    writeSync(2, 'diagnostic')
+    writeSync(1, record.subarray(7))`)
+  const { hits, text } = splitOutput(output)
   assert.deepEqual([...hits], ['@@COV 雪.ts s 0'])
   const file = oneFile()
   addHits({ '雪.ts': file }, hits)
