@@ -138,6 +138,8 @@ export class Host {
   cwd = '/home/me/work'
   /** The `/config` theme. While undefined, the settings cannot be read. */
   theme: string | undefined = 'dark'
+  /** A theme just set. As in Claude Code, the settings list the old one a moment longer. */
+  #newTheme: string | undefined
   /** Whether the settings refuse a new theme. */
   isThemeLocked = false
   /** The background of each opened sidebar. */
@@ -162,15 +164,15 @@ export class Host {
       if (this.theme === undefined) throw new Error('host busy')
       const provider = { plugin: 'engine', tier: 'core' } as const
       const row = { label: 'Theme', kind: 'choice', provider, isLocked: false } as const
+      const value = [{ ...row, key: 'theme', value: this.theme }]
+      this.theme = this.#newTheme ?? this.theme
+      this.#newTheme = undefined
 
-      return { value: [{ ...row, key: 'theme', value: this.theme }] }
+      return { value }
     })
-    on('config.set', ($, e) => {
+    on('config.set', (_, e) => {
       if (this.isThemeLocked) return { deny: 'the theme stays' }
-      // As in Claude Code, the list has the new value only a moment later.
-      $.clock.after(100, () => {
-        this.theme = String(e.value)
-      })
+      this.#newTheme = String(e.value)
 
       return { value: e.value }
     })

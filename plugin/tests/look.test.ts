@@ -83,6 +83,20 @@ test(
   },
 )
 
+test('a routine read just after a change does not bring the old theme back', async ($, on) => {
+  const { clock, host } = setUp(on, 'dark')
+  await $.session.start(START)
+  const ui = await $.ui.mount(PANE)
+  await $.config.set(PICK_LIGHT)
+  await clock.advance(5000)
+  expect(host.theme).toBe('light')
+  expect(colorsIn(await ui.drawn())).toContain('text')
+  host.theme = 'dark'
+  await clock.advance(5000)
+  expect(colorsIn(await ui.drawn())).toContain('#ffffff')
+  await ui.unmount()
+})
+
 test('a theme the settings refuse changes nothing', async ($, on) => {
   const { host } = setUp(on, 'dark')
   host.isThemeLocked = true

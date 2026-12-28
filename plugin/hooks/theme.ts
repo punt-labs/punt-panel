@@ -20,3 +20,12 @@ export const COLORS: Record<PanelTone, string> = {
   success: '#9ee77a',
   error: '#e06c75',
 }
+
+/** Claude Code's names for its own colors: it paints them to suit the theme. */
+export const OWN_COLORS: Record<PanelTone, string> = {
+  normal: 'text',
+  muted: 'inactive',
+  warning: 'warning',
+  success: 'success',
+  error: 'error',
+}

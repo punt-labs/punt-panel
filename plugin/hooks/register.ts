@@ -5,7 +5,7 @@ import type { Edit } from './tools'
 import { addCommand } from './command'
 import { drawBar, drawSidebar } from './drawing'
 import { refreshPlace, refreshTitle, refreshUsage, setUsage } from './facts'
-import { refreshTheme, setTheme } from './look'
+import { followTheme, refreshTheme } from './look'
 import { COMMAND } from './request'
 import { PANE, closeByHand, readDocked, restore, runCommand, seePane, seeTerminal } from './sidebar'
 import { SHAPE, panelOf } from './tools'
@@ -68,8 +68,7 @@ function followSession(on: On): void {
 
   on('config.set', { key: 'theme' }, async ($, e, next) => {
     const result = await next(e)
-    // The settings still list the old theme at this moment.
-    if (result.deny === undefined) await setTheme($, result.value)
+    await followTheme($, result)
 
     return result
   })
