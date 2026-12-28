@@ -29,15 +29,17 @@ export async function drawSidebar(
   })
 }
 
-/** Draws the bar, or nothing when it has no section to show. */
+/** Draws the bar in the space it has, or nothing when it has no section to show. */
 export async function drawBar(
   $: EngineInterface,
   ui: ElementTable,
-  columns: number,
+  { columns, rows }: { columns: number; rows: number },
 ): Promise<RenderElement | undefined> {
   const shown = inBar(await everySection($), columns)
   if (shown.length === 0) return undefined
   const colors = await readColors($)
 
-  return new BarView({ ui, colors }, (section, action) => press($, section, action)).draw(shown)
+  const view = new BarView({ ui, colors }, (section, action) => press($, section, action))
+
+  return view.draw(shown, rows)
 }

@@ -11,7 +11,7 @@ export type OnPress = (section: string, action: string) => Promise<void>
 /** What a view draws with. */
 export type Brush = { ui: ElementTable; colors: Colors }
 
-/** Draws the one line above the prompt. */
+/** Draws the one line above the prompt, with a blank one over it where two fit. */
 export class BarView {
   readonly #ui: ElementTable
   readonly #colors: Colors
@@ -23,11 +23,11 @@ export class BarView {
     this.#onPress = onPress
   }
 
-  draw(sections: readonly PanelSection[]): RenderElement {
+  draw(sections: readonly PanelSection[], rows: number): RenderElement {
     const { Box, Text } = this.#ui
 
     return (
-      <Box flexDirection="row">
+      <Box flexDirection="row" paddingTop={rows > 1 ? 1 : 0}>
         {sections.map((section, i) => (
           <Box key={section.id} flexDirection="row" flexShrink={0}>
             {i > 0 && <Text color={this.#colors.muted}>{SEPARATOR}</Text>}
