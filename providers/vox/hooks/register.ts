@@ -12,11 +12,12 @@ const backoff = new Backoff()
 /** The latest answer, and nothing while Vox is unavailable. */
 let status: VoxStatus | undefined
 let sent = ''
+let showing = Promise.resolve()
 /** Counts questions and changes, so that an answer older than another is dropped. */
 let turns = 0
 
 /** Sends the section when it changed. Without a status, Vox is unavailable. */
-async function show($: EngineInterface): Promise<void> {
+async function showNow($: EngineInterface): Promise<void> {
   const section = status && voxSection(status)
   const text = JSON.stringify(section ?? 'unavailable')
   if (text === sent) return
@@ -28,6 +29,13 @@ async function show($: EngineInterface): Promise<void> {
   } catch {
     // The panel may be reloading. `sent` is unchanged, so the next poll resends.
   }
+}
+
+/** Shows one section at a time, so that a slow one cannot replace a newer one. */
+function show($: EngineInterface): Promise<void> {
+  showing = showing.then(() => showNow($))
+
+  return showing
 }
 
 /** Runs Vox in the folder where Claude Code started: its settings are per folder. */
@@ -66,11 +74,16 @@ async function poll($: EngineInterface): Promise<void> {
 }
 
 /** Has Vox make a change, and shows it without waiting for the next poll. */
-async function change($: EngineInterface, args: string[], next: VoxStatus): Promise<void> {
+async function change(
+  $: EngineInterface,
+  args: string[],
+  known: Partial<VoxStatus>,
+): Promise<void> {
   try {
     await vox($, args)
     turns += 1
-    status = next
+    // Taken from what is known now: another press may have ended meanwhile.
+    status &&= { ...status, ...known }
     await show($)
   } catch {
     $.ui.toast('Vox did not make the change. Try again.')
@@ -79,14 +92,14 @@ async function change($: EngineInterface, args: string[], next: VoxStatus): Prom
 
 async function toggleSpeech($: EngineInterface, now: VoxStatus): Promise<void> {
   const isSpeaking = !now.isSpeaking
-  await change($, ['speak', isSpeaking ? 'y' : 'n'], { ...now, isSpeaking })
+  await change($, ['speak', isSpeaking ? 'y' : 'n'], { isSpeaking })
 }
 
-async function toggleMusic($: EngineInterface, { music, ...now }: VoxStatus): Promise<void> {
+async function toggleMusic($: EngineInterface, { music }: VoxStatus): Promise<void> {
   if (!music) return
   const [verb, state] =
     music.state === 'playing' ? (['pause', 'paused'] as const) : (['resume', 'playing'] as const)
-  await change($, ['music', verb], { ...now, music: { ...music, state } })
+  await change($, ['music', verb], { music: { ...music, state } })
 }
 
 /** Where Claude Code enters the mod. */

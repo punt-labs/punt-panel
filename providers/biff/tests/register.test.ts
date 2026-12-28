@@ -11,6 +11,7 @@ class FakeBiff {
   isListed = true
   isTaking = true
   lists = 0
+  count = 1
   readonly calls: unknown[] = []
   readonly folders: unknown[] = []
   answer: 'ok' | 'error' | 'down' = 'ok'
@@ -21,7 +22,7 @@ class FakeBiff {
     on('fs.read', () => {
       if (!this.isFileThere) throw new Error('ENOENT')
 
-      return { value: '{"user":"me","tty_name":"t","repo":"r","count":1}' }
+      return { value: JSON.stringify({ user: 'me', tty_name: 't', repo: 'r', count: this.count }) }
     })
     on('process.run', (_, e) => {
       this.lists += 1
@@ -182,6 +183,26 @@ test(
     await ui.unmount()
   },
 )
+
+test('a slow panel ends with the newest section', { plugins: [presser] }, async ($, on) => {
+  const clock = mock.clock(on)
+  const panel = new FakePanel(on)
+  const biff = new FakeBiff(on)
+  await $.session.start(START)
+  await clock.advance(1)
+  const ui = await $.ui.mount(BAND)
+  const slow = Promise.withResolvers<undefined>()
+  panel.slow = slow.promise
+  biff.count = 2
+  await clock.advance(2000)
+  const press = ui.press({ key: 'biff wake' })
+  await clock.advance(1)
+  slow.resolve(undefined)
+  await press
+  await clock.advance(1)
+  expect(panel.lines).toContain('Wake off')
+  await ui.unmount()
+})
 
 test('a press on the unread row opens the inbox', { plugins: [presser] }, async ($, on) => {
   const clock = mock.clock(on)

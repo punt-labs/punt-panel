@@ -14,9 +14,10 @@ const status = new BiffStatus()
 const mailboxBackoff = new Backoff()
 const sessionsBackoff = new Backoff()
 let sent = ''
+let showing = Promise.resolve()
 
 /** Sends the section when it changed. */
-async function show($: EngineInterface): Promise<void> {
+async function showNow($: EngineInterface): Promise<void> {
   const section = status.section()
   const text = JSON.stringify(section ?? 'unavailable')
   if (text === sent) return
@@ -28,6 +29,13 @@ async function show($: EngineInterface): Promise<void> {
   } catch {
     // The panel may be reloading. `sent` is unchanged, so the next poll resends.
   }
+}
+
+/** Shows one section at a time, so that a slow one cannot replace a newer one. */
+function show($: EngineInterface): Promise<void> {
+  showing = showing.then(() => showNow($))
+
+  return showing
 }
 
 async function readMailbox($: EngineInterface): Promise<Mailbox> {

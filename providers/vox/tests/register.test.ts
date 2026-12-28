@@ -178,3 +178,43 @@ test(
     await ui.unmount()
   },
 )
+
+test('two presses at once both show', { plugins: [presser] }, async ($, on) => {
+  const clock = mock.clock(on)
+  const panel = new FakePanel(on)
+  const vox = new FakeVox(on)
+  await $.session.start(START)
+  await clock.advance(1)
+  const ui = await $.ui.mount(BAND)
+  const slow = Promise.withResolvers<undefined>()
+  vox.slow = slow.promise
+  const first = ui.press({ key: 'vox speech' })
+  await clock.advance(1)
+  await ui.press({ key: 'vox music' })
+  await clock.advance(1)
+  slow.resolve(undefined)
+  await first
+  await clock.advance(1)
+  expect(panel.lines.slice(1, 3)).toEqual(['Chimes only', 'Music paused'])
+  await ui.unmount()
+})
+
+test('a slow panel ends with the newest section', { plugins: [presser] }, async ($, on) => {
+  const clock = mock.clock(on)
+  const panel = new FakePanel(on)
+  const vox = new FakeVox(on)
+  await $.session.start(START)
+  await clock.advance(1)
+  const ui = await $.ui.mount(BAND)
+  const slow = Promise.withResolvers<undefined>()
+  panel.slow = slow.promise
+  vox.isPaused = true
+  await clock.advance(30_000)
+  const press = ui.press({ key: 'vox speech' })
+  await clock.advance(1)
+  slow.resolve(undefined)
+  await press
+  await clock.advance(1)
+  expect(panel.lines).toContain('Chimes only')
+  await ui.unmount()
+})
