@@ -24,9 +24,13 @@ matches its wording, spacing and colors.
 
 ## Look
 
-1. **Colors are sampled from OpenCode's screen:** background `#141414`, text
-   `#ffffff`, muted `#808080`, warning `#f5a742`, good `#9ee77a`. Error,
-   `#e06c75`, comes from its theme source.
+1. **Text colors are sampled from OpenCode's screen:** text `#ffffff`, muted
+   `#808080`, warning `#f5a742`, good `#9ee77a`. Error, `#e06c75`, comes from its
+   theme source. Claude Code's dark themes get these. Any other theme gets Claude
+   Code's own colors, including `auto` and custom themes, which do not say whether
+   they are light or dark.
+   In Claude Code the sidebar has no background, because Claude Code paints a gray
+   frame around one that has. In Pi it is OpenCode's `#141414`.
 2. **Text is 37 columns wide,** as in OpenCode, with one blank row between
    sections and the folder and branch pinned at the bottom.
 3. **Section order is fixed:** Context, MCP, Biff, Lux, Vox, Quarry, then others.
@@ -80,8 +84,8 @@ matches its wording, spacing and colors.
 
 ## Differences from OpenCode
 
-- Claude Code draws a left border, a `✕`, and lighter top and bottom rows around
-  the sidebar. A mod cannot restyle them.
+- Claude Code draws a dividing line and a `✕` beside the sidebar. A mod cannot
+  remove them.
 - There is no `% cached` line, because Claude Code does not report it.
 - Cost is Claude Code's own estimate.
 - Claude Code places a sidebar nobody asked for only from 144 columns, or 110

@@ -8,7 +8,7 @@ import { Backoff } from './backoff'
 import { chooseSidebar, isChoiceKnown, loadChoices, readWanted } from './choices'
 import { COMMAND, USAGE, requestIn } from './request'
 import { Terminal, canShowSidebar } from './terminal'
-import { BACKGROUND, PANE_COLUMNS, SIDEBAR_ABOVE } from './theme'
+import { PANE_COLUMNS, SIDEBAR_ABOVE } from './theme'
 
 /** The id Claude Code knows the sidebar by. */
 export const PANE = 'punt-panel'
@@ -82,7 +82,8 @@ async function matchPane($: EngineInterface): Promise<boolean> {
     id: PANE,
     title: 'Punt Labs',
     columns: PANE_COLUMNS,
-    backgroundColor: BACKGROUND,
+    // Claude Code paints a gray frame around a pane of any other color.
+    backgroundColor: 'transparent',
   })
 
   return opened.isPlaced

@@ -70,6 +70,7 @@ declare module 'claude-code' {
       unsaved: Shaped<PanelUnsaved>
       isDocked: Shaped<boolean>
       facts: Shaped<PanelFacts>
+      isDark: Shaped<boolean>
     }
   }
 }

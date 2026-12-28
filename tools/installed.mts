@@ -61,6 +61,15 @@ try {
   await check('after a restart it is hidden, because a person closed it', shows(BAR))
   await session.command('/punt-panel show')
   await check('/punt-panel show shows it once more', shows(/▼ Lux/))
+  // A color code that starts with 48 paints a background.
+  const heading = () => /│.*Context/.exec(session.painted())?.[0] ?? ''
+  await check(
+    'the sidebar has no gray frame',
+    () => heading() !== '' && !heading().includes('[48;'),
+  )
+  const dark = heading()
+  await session.command('/config theme=light')
+  await check('a light theme recolors it', () => heading() !== '' && heading() !== dark)
   session.stop()
 
   const right = { text: '2 unread' }

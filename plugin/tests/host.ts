@@ -136,6 +136,12 @@ export class Host {
   commandFailures = 0
   readonly logs: string[] = []
   cwd = '/home/me/work'
+  /** The `/config` theme. While undefined, the settings cannot be read. */
+  theme: string | undefined = 'dark'
+  /** Whether the settings refuse a new theme. */
+  isThemeLocked = false
+  /** The background of each opened sidebar. */
+  readonly backgrounds: (string | undefined)[] = []
   /** The title records in each transcript, by its path. */
   readonly transcripts = new Map<string, string>()
   transcriptPath = '/first.jsonl'
@@ -148,6 +154,26 @@ export class Host {
     mock.env(on, { HOME: '/home/me' })
     this.#answerSession(on)
     this.#answerPanes(on)
+    this.#answerSettings(on)
+  }
+
+  #answerSettings(on: On): void {
+    on('config.list', () => {
+      if (this.theme === undefined) throw new Error('host busy')
+      const provider = { plugin: 'engine', tier: 'core' } as const
+      const row = { label: 'Theme', kind: 'choice', provider, isLocked: false } as const
+
+      return { value: [{ ...row, key: 'theme', value: this.theme }] }
+    })
+    on('config.set', ($, e) => {
+      if (this.isThemeLocked) return { deny: 'the theme stays' }
+      // As in Claude Code, the list has the new value only a moment later.
+      $.clock.after(100, () => {
+        this.theme = String(e.value)
+      })
+
+      return { value: e.value }
+    })
   }
 
   #answerSession(on: On): void {
@@ -203,11 +229,12 @@ export class Host {
 
       return { value: this.isOpen ? [pane] : [] }
     })
-    on('ui.open', async () => {
+    on('ui.open', async (_, e) => {
       await this.opening
       this.isOpen = true
       this.isPlaced = this.isAsked
       this.seen.push('open')
+      this.backgrounds.push(e.backgroundColor)
 
       return {
         value: this.isAsked ? { isPlaced: true } : { isPlaced: false, reason: 'too narrow' },

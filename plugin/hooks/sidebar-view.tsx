@@ -1,13 +1,14 @@
 import type { ElementTable, RenderElement } from 'claude-code'
 
 import type { PanelFacts, PanelRow, PanelSection, PanelText } from '../types'
-import type { OnPress } from './bar-view'
+import type { Brush, OnPress } from './bar-view'
+import type { Colors } from './look'
 import type { Line } from './row'
 
 import { nameOf } from './facts'
 import { gutterOf, linesOf } from './row'
 import { fit, fitPlace, widthOf } from './text'
-import { COLORS, TEXT_COLUMNS } from './theme'
+import { TEXT_COLUMNS } from './theme'
 
 /** What the sidebar shows. */
 export type SidebarModel = {
@@ -23,11 +24,13 @@ export type SidebarActions = { onPress: OnPress; onFold: (id: string) => Promise
 /** Draws the sidebar in OpenCode's layout. */
 export class SidebarView {
   readonly #ui: ElementTable
+  readonly #colors: Colors
   readonly #actions: SidebarActions
   readonly #width: number
 
-  constructor(ui: ElementTable, actions: SidebarActions, bodyColumns: number) {
+  constructor({ ui, colors }: Brush, actions: SidebarActions, bodyColumns: number) {
     this.#ui = ui
+    this.#colors = colors
     this.#actions = actions
     this.#width = Math.min(TEXT_COLUMNS, Math.max(10, bodyColumns - 4))
   }
@@ -39,7 +42,7 @@ export class SidebarView {
     return (
       <Box flexDirection="column" height={height} paddingLeft={2} paddingRight={2}>
         <Box flexShrink={0} paddingBottom={1}>
-          <Text weight="bold" color={COLORS.normal}>
+          <Text weight="bold" color={this.#colors.normal}>
             {fit(nameOf(facts), this.#width)}
           </Text>
         </Box>
@@ -48,7 +51,7 @@ export class SidebarView {
           {sections.map(section => this.#section(section, folded.includes(section.id)))}
         </Box>
         <Box flexShrink={0} paddingTop={1}>
-          <Text color={COLORS.muted}>{fitPlace(folder, branch, this.#width)}</Text>
+          <Text color={this.#colors.muted}>{fitPlace(folder, branch, this.#width)}</Text>
         </Box>
       </Box>
     )
@@ -59,12 +62,12 @@ export class SidebarView {
 
     return (
       <Box flexDirection="column">
-        <Text weight="bold" color={COLORS.normal}>
+        <Text weight="bold" color={this.#colors.normal}>
           Context
         </Text>
-        <Text color={COLORS.muted}>{tokens.toLocaleString('en-US')} tokens</Text>
-        <Text color={COLORS.muted}>{percent}% used</Text>
-        {usd > 0 && <Text color={COLORS.muted}>${usd.toFixed(2)} spent</Text>}
+        <Text color={this.#colors.muted}>{tokens.toLocaleString('en-US')} tokens</Text>
+        <Text color={this.#colors.muted}>{percent}% used</Text>
+        {usd > 0 && <Text color={this.#colors.muted}>${usd.toFixed(2)} spent</Text>}
       </Box>
     )
   }
@@ -102,8 +105,8 @@ export class SidebarView {
 
     return (
       <Text wrap="truncate-end">
-        <Text color={COLORS.normal}>{mark}</Text>
-        <Text weight="bold" color={COLORS.normal}>
+        <Text color={this.#colors.normal}>{mark}</Text>
+        <Text weight="bold" color={this.#colors.normal}>
           {title}
         </Text>
         {isFolded && this.#words(count)}
@@ -136,7 +139,7 @@ export class SidebarView {
 
     return (
       <Text wrap="truncate-end">
-        <Text color={COLORS[row.dot ?? 'normal']}>{mark}</Text>
+        <Text color={this.#colors[row.dot ?? 'normal']}>{mark}</Text>
         {this.#words({ ...row.left, text: left })}
         {gap}
         {right && this.#words({ ...row.right, text: right })}
@@ -148,7 +151,7 @@ export class SidebarView {
     const { Text } = this.#ui
 
     return (
-      <Text color={COLORS[tone]} weight={bold ? 'bold' : 'regular'}>
+      <Text color={this.#colors[tone]} weight={bold ? 'bold' : 'regular'}>
         {text}
       </Text>
     )
