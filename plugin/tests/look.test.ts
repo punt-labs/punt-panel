@@ -30,22 +30,30 @@ function setUp(on: On, theme: string) {
   return { clock, host }
 }
 
-for (const theme of ['dark', 'dark-daltonized', 'dark-ansi']) {
-  test(`the ${theme} theme gets OpenCode's colors`, { plugins: [tool] }, async ($, on) => {
-    const { clock, host } = setUp(on, theme)
-    await $.session.start(START)
-    await $.command.run(typed('fill', 170))
-    const band = await $.ui.mount(at(170))
-    await clock.advance(1)
-    expect(host.backgrounds).toEqual(['transparent'])
-    const ui = await $.ui.mount(PANE)
-    expect(colorsIn(await ui.drawn())).toContain('#ffffff')
-    await ui.unmount()
-    await band.unmount()
-  })
-}
+test("the dark theme gets OpenCode's colors", { plugins: [tool] }, async ($, on) => {
+  const { clock, host } = setUp(on, 'dark')
+  await $.session.start(START)
+  await $.command.run(typed('fill', 170))
+  const band = await $.ui.mount(at(170))
+  await clock.advance(1)
+  expect(host.backgrounds).toEqual(['transparent'])
+  const ui = await $.ui.mount(PANE)
+  expect(colorsIn(await ui.drawn())).toContain('#ffffff')
+  await ui.unmount()
+  await band.unmount()
+})
 
-for (const theme of ['light', 'light-daltonized', 'light-ansi', 'auto', 'custom:mine']) {
+const OTHERS = [
+  'dark-daltonized',
+  'dark-ansi',
+  'light',
+  'light-daltonized',
+  'light-ansi',
+  'auto',
+  'custom:mine',
+]
+
+for (const theme of OTHERS) {
   test(`the ${theme} theme gets Claude Code's own colors`, { plugins: [tool] }, async ($, on) => {
     const { clock, host } = setUp(on, theme)
     await $.session.start(START)

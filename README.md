@@ -53,8 +53,8 @@ Claude Code; the panel chooses between the summary and rows.
   it with `✕` counts as hiding.
 - Press a heading to fold its section.
 - Both choices are saved and survive restarts.
-- On a dark theme the text has OpenCode's colors. On a light, `auto` or custom
-  theme it uses Claude Code's own.
+- On the dark theme the text has OpenCode's colors. On any other, including the
+  colorblind and ANSI dark themes, it uses Claude Code's own.
 
 Claude Code places a sidebar nobody asked for only from 144 columns. Between
 121 and 143, run `/punt-panel show` once; after that it appears from 121 by itself.

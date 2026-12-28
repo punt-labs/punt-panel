@@ -78,6 +78,12 @@ try {
   const dark = heading()
   await session.command('/config theme=light')
   await check('a light theme recolors it', () => heading() !== '' && heading() !== dark)
+  const light = heading()
+  await session.command('/config theme=dark-ansi')
+  await check(
+    'the ANSI dark theme has its own colors',
+    () => !['', dark, light].includes(heading()),
+  )
   session.stop()
 
   const right = { text: '2 unread' }
