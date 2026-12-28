@@ -9,7 +9,8 @@ three switches. Press one to change it:
 - **Music:** a press pauses or resumes. When nothing is loaded, it plays the last
   album. Music belongs to the whole computer, so every session shows the same.
 
-In a folder where Vox is off, the section says how to turn it on. If Vox cannot
+The settings are those of the folder the session is in, as for Vox itself. In a
+folder where Vox is off, the section says how to turn it on. If Vox cannot
 be reached, the section says so and keeps trying, waiting at most 30 seconds
 between attempts.
 
