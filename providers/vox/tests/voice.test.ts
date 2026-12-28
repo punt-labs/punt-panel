@@ -26,7 +26,7 @@ test('the voice and the three switches are shown', () => {
     'Notify off',
     'Voice off | /vox:unmute',
     'Music off | /vox:music',
-    'all off',
+    'off',
   ])
 })
 
@@ -56,7 +56,13 @@ test('trouble is said in words', () => {
 
 test('Vox turned off in the folder says how to turn it on', () => {
   const seen = words(settings({ enabled: false }), music(PLAYING))
-  expect(seen).toEqual(['Off here | /vox:vox enable', 'off'])
+  expect(seen).toEqual([
+    'adam | ElevenLabs v3',
+    'Notify off | /vox:vox enable',
+    'Music on | /vox:music',
+    'music on',
+  ])
+  expect(words(settings({ enabled: false })).slice(-2)).toEqual(['Music off | /vox:music', 'off'])
   expect(words(settings({ enabled: NOTHING }))).toContain('adam | ElevenLabs v3')
 })
 

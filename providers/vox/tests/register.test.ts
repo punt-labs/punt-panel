@@ -1,67 +1,8 @@
-import type { On } from 'claude-code'
-
 import { expect, mock, test } from 'claude-code/testing'
 
-import { PLAYING, music, settings } from './answer'
-import { FakePanel, START, printed } from './panel'
+import { FakeVox } from './fake-vox'
+import { FakePanel, START } from './panel'
 import { BAND, presser } from './presser'
-
-/** The `vox` command. */
-class FakeVox {
-  notify = 'n'
-  speak = 'y'
-  isPaused = false
-  mode = 'playing'
-  reads = 0
-  readonly changes: unknown[] = []
-  /** Where the session is now, and every folder Vox was run in. */
-  folder: string | undefined = '/work'
-  readonly folders = new Set<unknown>()
-  /** What it ends with. While undefined, it cannot be run. */
-  exitCode: number | undefined = 0
-  /** While set, the next settings are what they are now, but only once this is done. */
-  slow: Promise<void> | undefined
-
-  constructor(on: On) {
-    on('session.root', () => ({ value: '/start' }))
-    on('session.cwd', () => {
-      if (this.folder === undefined) throw new Error('no folder')
-
-      return { value: this.folder }
-    })
-    on('process.run', async (_, { argv, init }) => {
-      this.folders.add(init?.cwd)
-      if (this.exitCode === undefined) throw new Error('vox is not installed')
-      const { value } = printed(this.#run(argv.slice(1).join(' ')))
-      const { slow } = this
-      this.slow = undefined
-      await slow
-
-      return { value: { ...value, exitCode: this.exitCode } }
-    })
-  }
-
-  #run(command: string): string {
-    if (command === 'status --json') {
-      this.reads += 1
-
-      return settings({ notify: this.notify, speak: this.speak })
-    }
-    if (command === 'music status --json') {
-      return music({ ...PLAYING, mode: this.mode, paused: this.isPaused })
-    }
-    this.changes.push(command)
-    if (this.exitCode === 0) this.#obey(command)
-
-    return ''
-  }
-
-  #obey(command: string): void {
-    if (command.startsWith('speak')) this.speak = command.slice(-1)
-    else if (command.startsWith('notify')) this.notify = command === 'notify normal' ? 'y' : 'c'
-    else this.isPaused = command === 'music pause'
-  }
-}
 
 test('Vox is asked for as long as the session lasts, through failures', async ($, on) => {
   const clock = mock.clock(on)

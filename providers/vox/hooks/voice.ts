@@ -69,6 +69,17 @@ function parse(text: string): Fields {
   return isFields(raw) ? raw : {}
 }
 
+/** Reads what `vox music status --json` prints. Throws when it is something else. */
+export function parseMusic(text: string): Pick<VoxStatus, 'music' | 'fault'> {
+  const { program } = parse(text)
+  if (!isFields(program)) throw new TypeError('not a Vox music status')
+
+  return {
+    music: musicIn(program),
+    fault: textIn(fieldsIn(program, 'playback_error'), 'reason'),
+  }
+}
+
 /**
  * Reads what `vox status --json` and `vox music status --json` print. Throws
  * when either is something else, and when Vox's own service is not running.
@@ -76,10 +87,9 @@ function parse(text: string): Fields {
 export function parseStatus(settings: string, music: string): VoxStatus {
   const own = parse(settings)
   if (own['daemon'] !== 'running') throw new TypeError('Vox is not running')
-  const { program } = parse(music)
-  if (!isFields(program)) throw new TypeError('not a Vox music status')
 
   return {
+    ...parseMusic(music),
     isOn: own['enabled'] !== false,
     voice: textIn(own, 'voice') || 'Default voice',
     engine: engineIn(own),
@@ -87,8 +97,6 @@ export function parseStatus(settings: string, music: string): VoxStatus {
     notify: notifyIn(own),
     // As in Vox, no setting means speech.
     isSpeaking: own['speak'] !== 'n',
-    music: musicIn(program),
-    fault: textIn(fieldsIn(program, 'playback_error'), 'reason'),
   }
 }
 
@@ -108,8 +116,20 @@ function voiceRows({ voice, engine, trouble }: VoxStatus): PanelRow[] {
   ]
 }
 
-function switchRows({ notify, isSpeaking, music, fault }: VoxStatus): PanelRow[] {
-  const why: PanelRow = { left: { text: fault, tone: 'error' }, isNested: true }
+function musicRows({ music, fault }: VoxStatus): PanelRow[] {
+  const row: PanelRow = {
+    left: { text: music === 'on' ? 'Music on' : 'Music off' },
+    right: { text: '/vox:music', tone: 'muted' },
+    action: 'music',
+  }
+
+  return fault ? [row, { left: { text: fault, tone: 'error' }, isNested: true }] : [row]
+}
+
+function noticeRows({ isOn, notify, isSpeaking }: VoxStatus): PanelRow[] {
+  if (!isOn) {
+    return [{ left: { text: 'Notify off' }, right: { text: '/vox:vox enable', tone: 'muted' } }]
+  }
 
   return [
     { left: { text: `Notify ${notify}` }, action: 'notify' },
@@ -118,37 +138,30 @@ function switchRows({ notify, isSpeaking, music, fault }: VoxStatus): PanelRow[]
       right: { text: isSpeaking ? '/vox:mute' : '/vox:unmute', tone: 'muted' },
       action: 'voice',
     },
-    {
-      left: { text: music === 'on' ? 'Music on' : 'Music off' },
-      right: { text: '/vox:music', tone: 'muted' },
-      action: 'music',
-    },
-    ...(fault ? [why] : []),
   ]
 }
 
-function summaryOf({ trouble, notify, isSpeaking, music }: VoxStatus): PanelSection['summary'] {
-  if (trouble) return { text: 'cannot speak', tone: 'error' }
-  const switches = { notify: notify !== 'off', voice: isSpeaking, music: music === 'on' }
-  const on = Object.entries(switches).filter(([, isOn]) => isOn)
+function summaryOf(status: VoxStatus): PanelSection['summary'] {
+  const { isOn, trouble, notify, isSpeaking, music } = status
+  if (isOn && trouble) return { text: 'cannot speak', tone: 'error' }
+  const switches = {
+    notify: isOn && notify !== 'off',
+    voice: isOn && isSpeaking,
+    music: music === 'on',
+  }
+  const on = Object.entries(switches).filter(([, isSet]) => isSet)
   const names = on.map(([name]) => name).join(', ')
 
-  return { text: names ? `${names} on` : 'all off', tone: 'muted' }
+  return { text: names ? `${names} on` : 'off', tone: 'muted' }
 }
 
 /** Vox's rows, for a service that answered. */
 export function voxSection(status: VoxStatus): PanelSection {
-  const section = { id: 'vox', title: 'Vox' }
-  if (!status.isOn) {
-    const left = { text: 'Off here', tone: 'muted' } as const
-    const right = { text: '/vox:vox enable', tone: 'muted' } as const
-
-    return { ...section, summary: { text: 'off', tone: 'muted' }, rows: [{ left, right }] }
-  }
-
   return {
-    ...section,
+    id: 'vox',
+    title: 'Vox',
     summary: summaryOf(status),
-    rows: [...voiceRows(status), ...switchRows(status)],
+    // The music belongs to the whole computer, so it shows even where Vox is off.
+    rows: [...voiceRows(status), ...noticeRows(status), ...musicRows(status)],
   }
 }
