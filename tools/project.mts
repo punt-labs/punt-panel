@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process'
-import { readFileSync } from 'node:fs'
+import { closeSync, mkdirSync, mkdtempSync, openSync, readFileSync, rmSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { z } from 'zod'
 
@@ -42,43 +42,30 @@ export function readJson(file: string): unknown {
 /** How a finished program ended, with stdout and stderr as one text. */
 export type Result = { code: number; output: string }
 
-type Capture = {
-  stdout: (chunk: Buffer) => void
-  stderr: (chunk: Buffer) => void
-  text: () => string
-}
-
-/** Keep each byte stream intact until close, even across partial UTF-8 characters. */
-export function captureOutput(): Capture {
-  const stdout: Buffer[] = []
-  const stderr: Buffer[] = []
-  return {
-    stdout: chunk => {
-      stdout.push(chunk)
-    },
-    stderr: chunk => {
-      stderr.push(chunk)
-    },
-    text: () =>
-      [stdout, stderr]
-        .filter(chunks => chunks.length > 0)
-        .map(chunks => Buffer.concat(chunks).toString('utf8'))
-        .join('\n'),
-  }
-}
-
-/** Runs a program to its end and returns everything it printed. */
-export function run(command: string, args: readonly string[], cwd = ROOT): Promise<Result> {
-  return new Promise((done, fail) => {
-    const child = spawn(command, args, { cwd, stdio: ['ignore', 'pipe', 'pipe'] })
-    const capture = captureOutput()
-    child.stdout.on('data', capture.stdout)
-    child.stderr.on('data', capture.stderr)
-    child.on('error', fail)
-    child.on('close', code => {
-      done({ code: code ?? 1, output: capture.text() })
+/**
+ * Runs a program to its end and returns everything it printed. It prints to
+ * files: Claude Code drops what does not fit in a pipe while we are slow to read.
+ */
+export async function run(command: string, args: readonly string[], cwd = ROOT): Promise<Result> {
+  mkdirSync(BUILD, { recursive: true })
+  const folder = mkdtempSync(join(BUILD, 'run-'))
+  const files = [join(folder, 'stdout'), join(folder, 'stderr')]
+  const streams = files.map(file => openSync(file, 'w'))
+  try {
+    const child = spawn(command, args, { cwd, stdio: ['ignore', ...streams] })
+    const code = await new Promise<number>((done, fail) => {
+      child.on('error', fail)
+      child.on('close', status => {
+        done(status ?? 1)
+      })
     })
-  })
+    const printed = files.map(file => readFileSync(file, 'utf8'))
+
+    return { code, output: printed.filter(Boolean).join('\n') }
+  } finally {
+    for (const stream of streams) closeSync(stream)
+    rmSync(folder, { recursive: true, force: true })
+  }
 }
 
 /** Fails the gate unless the program succeeded. */
