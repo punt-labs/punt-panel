@@ -31,6 +31,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- On a light theme the panel was white text on black. It now uses Claude Code's
+  own colors there.
+- The sidebar had a gray frame around it.
 - The heading showed the folder's name even when the session had a title.
 - Biff's row says `Wake on` or `Wake off`, as in OpenCode, not `mesg on`.
 - The count of Biff sessions changed when the session's shell moved to another

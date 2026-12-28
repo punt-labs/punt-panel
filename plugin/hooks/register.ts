@@ -5,6 +5,7 @@ import type { Edit } from './tools'
 import { addCommand } from './command'
 import { drawBar, drawSidebar } from './drawing'
 import { refreshPlace, refreshTitle, refreshUsage, setUsage } from './facts'
+import { followTheme, refreshTheme } from './look'
 import { COMMAND } from './request'
 import { PANE, closeByHand, readDocked, restore, runCommand, seePane, seeTerminal } from './sidebar'
 import { SHAPE, panelOf } from './tools'
@@ -46,11 +47,13 @@ function addPanel(on: On): void {
 function followSession(on: On): void {
   on('session.start', async ($, e, next) => {
     await addCommand($)
-    // Each is read again later: place and title every 5 seconds, usage every turn.
+    // Each is read again later: place, title and theme every 5 seconds, usage every turn.
     $.clock.every(PLACE_MS, () => {
       void refreshPlace($)
       void refreshTitle($)
+      void refreshTheme($)
     })
+    await refreshTheme($)
     await restore($)
     await Promise.allSettled([refreshPlace($), refreshTitle($), refreshUsage($)])
 
@@ -61,6 +64,13 @@ function followSession(on: On): void {
     await setUsage($, e)
 
     return next(e)
+  })
+
+  on('config.set', { key: 'theme' }, async ($, e, next) => {
+    const result = await next(e)
+    await followTheme($, result)
+
+    return result
   })
 
   on('command.run', { command: COMMAND }, async ($, e) => ({

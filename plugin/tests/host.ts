@@ -136,6 +136,14 @@ export class Host {
   commandFailures = 0
   readonly logs: string[] = []
   cwd = '/home/me/work'
+  /** The `/config` theme. While undefined, the settings cannot be read. */
+  theme: string | undefined = 'dark'
+  /** A theme just set. As in Claude Code, the settings list the old one a moment longer. */
+  #newTheme: string | undefined
+  /** Whether the settings refuse a new theme. */
+  isThemeLocked = false
+  /** The background of each opened sidebar. */
+  readonly backgrounds: (string | undefined)[] = []
   /** The title records in each transcript, by its path. */
   readonly transcripts = new Map<string, string>()
   transcriptPath = '/first.jsonl'
@@ -148,6 +156,26 @@ export class Host {
     mock.env(on, { HOME: '/home/me' })
     this.#answerSession(on)
     this.#answerPanes(on)
+    this.#answerSettings(on)
+  }
+
+  #answerSettings(on: On): void {
+    on('config.list', () => {
+      if (this.theme === undefined) throw new Error('host busy')
+      const provider = { plugin: 'engine', tier: 'core' } as const
+      const row = { label: 'Theme', kind: 'choice', provider, isLocked: false } as const
+      const value = [{ ...row, key: 'theme', value: this.theme }]
+      this.theme = this.#newTheme ?? this.theme
+      this.#newTheme = undefined
+
+      return { value }
+    })
+    on('config.set', (_, e) => {
+      if (this.isThemeLocked) return { deny: 'the theme stays' }
+      this.#newTheme = String(e.value)
+
+      return { value: e.value }
+    })
   }
 
   #answerSession(on: On): void {
@@ -203,11 +231,12 @@ export class Host {
 
       return { value: this.isOpen ? [pane] : [] }
     })
-    on('ui.open', async () => {
+    on('ui.open', async (_, e) => {
       await this.opening
       this.isOpen = true
       this.isPlaced = this.isAsked
       this.seen.push('open')
+      this.backgrounds.push(e.backgroundColor)
 
       return {
         value: this.isAsked ? { isPlaced: true } : { isPlaced: false, reason: 'too narrow' },

@@ -4,6 +4,7 @@ import { inBar } from './bar'
 import { BarView } from './bar-view'
 import { readFolded, toggleFold } from './choices'
 import { readFacts } from './facts'
+import { readColors } from './look'
 import { SidebarView } from './sidebar-view'
 import { everySection, press } from './tools'
 
@@ -18,7 +19,9 @@ export async function drawSidebar(
     onFold: (id: string) => toggleFold($, id),
   }
 
-  return new SidebarView(ui, actions, columns).draw({
+  const colors = await readColors($)
+
+  return new SidebarView({ ui, colors }, actions, columns).draw({
     facts: await readFacts($),
     sections: await everySection($),
     folded: await readFolded($),
@@ -33,7 +36,8 @@ export async function drawBar(
   columns: number,
 ): Promise<RenderElement | undefined> {
   const shown = inBar(await everySection($), columns)
-  return shown.length === 0
-    ? undefined
-    : new BarView(ui, (section, action) => press($, section, action)).draw(shown)
+  if (shown.length === 0) return undefined
+  const colors = await readColors($)
+
+  return new BarView({ ui, colors }, (section, action) => press($, section, action)).draw(shown)
 }

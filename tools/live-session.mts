@@ -125,6 +125,11 @@ export class LiveSession {
     return this.#tmux('capture-pane', '-p')
   }
 
+  /** The screen with its color codes. */
+  painted(): string {
+    return this.#tmux('capture-pane', '-p', '-e')
+  }
+
   /** Leave a draft in the input without sending a model request. */
   typeDraft(text: string): void {
     this.#tmux('send-keys', '-l', text)
