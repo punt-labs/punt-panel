@@ -1,7 +1,8 @@
 NPM := npm run --silent
 
-.PHONY: help check check-plugins inventory unused spelling check-lint check-test secrets secrets-staged workflows audit release-notes validate lint typecheck types test test-tools test-pi coverage \
-        test-live format format-check docs
+.PHONY: help check check-plugins check-lint check-test build clean format format-check lint inventory \
+        unused spelling typecheck types validate test test-tools test-pi test-pi-live coverage test-live \
+        workflows audit secrets secrets-staged release-notes docs
 
 help: ## Show this help
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | sed 's/:.*## /: /'
@@ -18,13 +19,18 @@ node_modules: package-lock.json
 	npm ci --ignore-scripts
 	@touch node_modules
 
+build: validate ## Nothing is compiled: check each mod as Claude Code will read it
+
+clean: ## Remove what the checks wrote, Claude Code's type files included
+	rm -rf .tmp/quality .tmp/release-notes.md plugin/.claude-plugin/types providers/*/.claude-plugin/types
+
 format: node_modules ## Format the code
 	$(NPM) format
 
 format-check: node_modules ## Check the formatting
 	$(NPM) format:check
 
-lint: types ## Lint with type-aware rules
+lint: format-check types ## Check the formatting, and lint with type-aware rules
 	$(NPM) lint
 
 inventory: types ## Check that no file is left out of the other checks
@@ -57,7 +63,6 @@ test-pi: node_modules ## Test what Pi runs, without Claude Code
 coverage: node_modules ## Measure coverage and compare it with coverage.json
 	$(NPM) coverage
 
-.PHONY: test-pi-live
 test-pi-live: node_modules ## Exercise docking and fallback in the pinned Pi host
 	node tools/pi-installed.mts
 

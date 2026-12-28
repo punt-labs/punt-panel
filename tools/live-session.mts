@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { globSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 
@@ -75,6 +75,13 @@ export class DisposableHome {
       join(directory, 'settings.json'),
       JSON.stringify({ tuiMode: mode, quietStartup: true }),
     )
+  }
+
+  /** What the mods have written to Claude Code's store so far. */
+  saved(): string {
+    const files = globSync(join(this.path, '.claude/plugins/store/*.json'))
+
+    return files.map(file => readFileSync(file, 'utf8')).join('\n')
   }
 
   /** The whole environment of a program run in this home. */

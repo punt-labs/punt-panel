@@ -23,6 +23,8 @@ function claude(...args: string[]): void {
   assert.equal(status, 0, `claude plugin ${args.join(' ')}\n${stdout}${stderr}`)
 }
 
+/** A choice shows before it is saved, and stopping a session kills it. */
+const isSaved = (what: RegExp) => () => what.test(home.saved())
 const shows = (what: RegExp) => () => what.test(session.screen())
 
 async function check(name: string, isTrue: () => boolean): Promise<void> {
@@ -39,6 +41,7 @@ try {
   await check('a wide terminal shows the sidebar unasked', shows(SIDEBAR))
   await session.command('/punt-panel hide')
   await check('/punt-panel hide hides it and the bar takes over', shows(BAR))
+  await check('the hiding is saved', isSaved(/"sidebar": false/))
   session.stop()
 
   session.start(170)
@@ -55,12 +58,14 @@ try {
   await check('a click folds a section', shows(/▶ Biff \(unavailable\)/))
   session.click('✕')
   await check('a click on ✕ hides the sidebar', shows(BAR))
+  await check('the fold is saved', isSaved(/"folded": \[\s*"biff"/))
+  await check('the closing is saved', isSaved(/"sidebar": false/))
   session.stop()
 
   session.start(170)
   await check('after a restart it is hidden, because a person closed it', shows(BAR))
   await session.command('/punt-panel show')
-  await check('/punt-panel show shows it once more', shows(/▼ Lux/))
+  await check('/punt-panel show shows it once more, still folded', shows(/▶ Biff[\s\S]*▼ Lux/))
   // A color code that starts with 48 paints a background.
   const heading = () => {
     const line =

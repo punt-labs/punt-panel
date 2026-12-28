@@ -65,8 +65,13 @@ matches its wording, spacing and colors.
    people see in the conversation. A press is shown at once, because Vox takes
    two seconds or more to report its settings. After Claude uses Vox it is asked
    again without waiting, and the music, which it reports sooner, is shown first.
-9. **The heading is read from the transcript.** Claude Code does not give a mod
-   the session's title. A name set with `/rename` wins over the one Claude gives.
+   Vox cannot announce a change, so one made elsewhere waits for the next read.
+9. **Vox's settings are those of the session's current folder,** as for Vox's own
+   hooks. In a folder where Vox is off, they are those of the folder where the
+   session started, so a visit elsewhere does not blank the section. The Music row
+   always shows, because music belongs to the whole computer.
+10. **The heading is read from the transcript.** Claude Code does not give a mod
+    the session's title. A name set with `/rename` wins over the one Claude gives.
 
 ## Development
 
@@ -80,18 +85,21 @@ matches its wording, spacing and colors.
 4. **macOS is checked nightly and before a release,** not on pull requests: its
    runners cost ten times as much.
 5. **The mods keep one name everywhere,** without the `-dev` ending other Punt
-   Labs plugins use between releases. The Biff and Lux mods depend on
+   Labs plugins use between releases. The Biff, Lux and Vox mods depend on
    `punt-panel` by name, and people install from main, so a renamed one would
    not be found. `punt repo audit` reports this.
 6. **There is no provenance level.** The mods are installed as source from Git;
    no binary or installer is built. One that is added needs SLSA Build L1 or
    higher.
+7. **Pi's code is in `pi/`, not `plugins/pi/`,** and there is no
+   `plugins/catalog.json`. Punt-kit's host standard asks for both. Pi installs the
+   whole repository, and Claude Code needs `plugin/` where it is.
 
 ## Differences from OpenCode
 
 - Claude Code draws a dividing line and a `✕` beside the sidebar. A mod cannot
   remove them.
-- There is no `% cached` line, because Claude Code does not report it.
+- Only Pi has a `% cached` line, because Claude Code does not report it.
 - Cost is Claude Code's own estimate.
 - Claude Code places a sidebar nobody asked for only from 144 columns, or 110
   once a person has opened it.

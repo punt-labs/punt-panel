@@ -14,12 +14,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   context usage, registered MCP tool counts and working directory with branch.
 - Pi remembers `/punt-panel show` or `/punt-panel hide` and which headings you
   folded. `/punt-panel` alone reports the choice without changing it.
-
 - A sidebar, and a one-line bar for narrow or non-fullscreen terminals, shared
   by all Punt Labs tools.
 - `/punt-panel show` and `/punt-panel hide` for the sidebar. Visibility and folded sections are saved.
 - `$.panel.put`, `$.panel.remove` and `panel.press` for tools.
 - Sections for MCP servers, Biff, Lux and Vox.
+- Vox's section has switches for notifications, speech and music. It follows the
+  session's folder, and shows what Claude changes in Vox at once.
 - `$.panel.unavailable` for a tool that cannot reach its own service.
 - A Nix and direnv development shell with a pinned Claude Code.
 - Type-aware linting, strict type checks, measured coverage and a check of the
@@ -32,7 +33,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Fixed
 
 - On a light theme the panel was white text on black. It now uses Claude Code's
-  own colors there.
+  own colors there, and on the colorblind and ANSI dark themes.
 - The sidebar had a gray frame around it.
 - The heading showed the folder's name even when the session had a title.
 - Biff's row says `Wake on` or `Wake off`, as in OpenCode, not `mesg on`.
