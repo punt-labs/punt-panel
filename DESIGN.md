@@ -32,7 +32,8 @@ matches its wording, spacing and colors.
    In Claude Code the sidebar has no background, because Claude Code paints a gray
    frame around one that has. In Pi it is OpenCode's `#141414`.
 2. **Text is 37 columns wide,** as in OpenCode, with one blank row between
-   sections and the folder and branch pinned at the bottom.
+   sections and the folder and branch pinned at the bottom. The bar has a blank
+   row above it too, unless it gets only one row.
 3. **Section order is fixed:** Context, MCP, Biff, Lux, Vox, Quarry, then others.
    Context shows only in the sidebar.
 4. **MCP servers with trouble come first,** under short names that stay distinct.

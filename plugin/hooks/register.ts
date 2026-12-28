@@ -98,9 +98,10 @@ function draw(on: On): void {
 
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     seeTerminal($, e.viewport)
-    return e.props.hasSurvey || (await readDocked($))
-      ? next(e)
-      : ((await drawBar($, $.ui.resolve(e), e.props.bodyColumns)) ?? next(e))
+    if (e.props.hasSurvey || (await readDocked($))) return next(e)
+    const space = { columns: e.props.bodyColumns, rows: e.props.maxRows }
+
+    return (await drawBar($, $.ui.resolve(e), space)) ?? next(e)
   })
 }
 
