@@ -9,21 +9,23 @@ import { COLORS, OWN_COLORS } from './theme'
 /** The color of each meaning a tool can give its text. */
 export type Colors = Record<PanelTone, Color>
 
+/** Whether the theme is the plain dark one, which OpenCode's colors are for. */
 const isDark = atom({ plugin: 'punt-panel', key: 'isDark' } as const, true, { shape: 'isDark-1' })
 
 /** Whether a change was just taken that the settings may not list yet. */
 let isJustChanged = false
 
 /**
- * OpenCode's colors on a dark theme, and Claude Code's own on any other. Its
- * `auto` and custom themes do not say which they are, and its own suit both.
+ * OpenCode's colors on the dark theme, and Claude Code's own on any other. The
+ * colorblind and ANSI themes are picked for their colors, and `auto` and custom
+ * themes do not say whether they are light or dark.
  */
 export async function readColors($: EngineInterface): Promise<Colors> {
   return (await read($, isDark)) ? COLORS : OWN_COLORS
 }
 
 async function setTheme($: EngineInterface, theme: unknown): Promise<void> {
-  const isNowDark = String(theme).startsWith('dark')
+  const isNowDark = theme === 'dark'
   if ((await read($, isDark)) !== isNowDark) await update($, isDark, () => isNowDark)
 }
 
