@@ -19,7 +19,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   by all Punt Labs tools.
 - `/punt-panel show` and `/punt-panel hide` for the sidebar. Visibility and folded sections are saved.
 - `$.panel.put`, `$.panel.remove` and `panel.press` for tools.
-- Sections for MCP servers, Biff and Lux.
+- Sections for MCP servers, Biff, Lux and Vox.
 - `$.panel.unavailable` for a tool that cannot reach its own service.
 - A Nix and direnv development shell with a pinned Claude Code.
 - Type-aware linting, strict type checks, measured coverage and a check of the

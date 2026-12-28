@@ -17,7 +17,7 @@ export const BAND = {
   },
 } as const
 
-/** Draws a button for each of Biff's actions and passes presses on, as punt-panel does. */
+/** Draws a button for each section's actions and passes presses on, as punt-panel does. */
 export const presser: Plugin = {
   name: 'presser',
   register(on) {
@@ -26,12 +26,19 @@ export const presser: Plugin = {
 
       return (
         <Box>
-          {['read', 'wake', 'other'].map(action => (
+          {[
+            ['biff', 'read'],
+            ['biff', 'wake'],
+            ['biff', 'other'],
+            ['vox', 'speech'],
+            ['vox', 'music'],
+            ['vox', 'other'],
+          ].map(([section = '', action = '']) => (
             <Button
-              key={action}
+              key={`${section} ${action}`}
               plain
               onPress={async () => {
-                const { isHandled } = await $.panel.press({ section: 'biff', action })
+                const { isHandled } = await $.panel.press({ section, action })
                 if (!isHandled) $.ui.toast(`${action} not handled`)
               }}
             >

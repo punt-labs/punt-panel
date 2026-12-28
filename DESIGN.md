@@ -12,7 +12,7 @@ matches its wording, spacing and colors.
 3. **The API is four calls:** `$.panel.put`, `$.panel.unavailable`,
    `$.panel.remove` and `panel.press`. The panel words "unavailable" itself, so
    every tool says it alike.
-4. **Each tool's section is a separate mod.** The Biff and Lux ones live in this
+4. **Each tool's section is a separate mod.** The Biff, Lux and Vox ones live in this
    repo until their own plugins take them over.
 5. **Claude Code and Pi share modules, not copies.** The shared ones, listed in
    `pi/shared.mts`, stay in `plugin/hooks/`, because Claude Code installs
@@ -60,7 +60,11 @@ matches its wording, spacing and colors.
    the old value after a change.
 7. **Lux shows only this session's scenes.** Its list has everyone's, so each is
    looked up over this session's connection, which finds only its own.
-8. **The heading is read from the transcript.** Claude Code does not give a mod
+8. **Vox is read with its own command, every 30 seconds.** Its server cannot be
+   used: Vox's hook runs on a mod's calls too, and swaps the answer for the line
+   people see in the conversation. A press is shown at once, because Vox takes
+   two seconds or more to report its settings.
+9. **The heading is read from the transcript.** Claude Code does not give a mod
    the session's title. A name set with `/rename` wins over the one Claude gives.
 
 ## Development

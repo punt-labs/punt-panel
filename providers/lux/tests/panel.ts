@@ -18,6 +18,8 @@ export class FakePanel {
   puts = 0
   refusals = 0
   isFull = false
+  /** While set, the next section is taken only once this is done. */
+  slow: Promise<void> | undefined
 
   constructor(on: On, hasHome = true) {
     mock.env(on, hasHome ? { HOME: '/home/me' } : {})
@@ -40,16 +42,19 @@ export class FakePanel {
       : this.shown.rows.map(row => row.left.text)
   }
 
-  #take(shown: PanelSection | 'unavailable'): Promise<{ isShown: boolean }> {
+  async #take(shown: PanelSection | 'unavailable'): Promise<{ isShown: boolean }> {
     this.puts += 1
+    const { slow } = this
+    this.slow = undefined
+    await slow
     if (this.refusals > 0) {
       this.refusals -= 1
 
-      return Promise.reject(new Error('reloading'))
+      throw new Error('reloading')
     }
-    if (this.isFull) return Promise.resolve({ isShown: false })
+    if (this.isFull) return { isShown: false }
     this.shown = shown
 
-    return Promise.resolve({ isShown: true })
+    return { isShown: true }
   }
 }

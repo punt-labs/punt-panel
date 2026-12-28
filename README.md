@@ -59,6 +59,14 @@ Claude Code; the panel chooses between the summary and rows.
 Claude Code places a sidebar nobody asked for only from 144 columns. Between
 121 and 143, run `/punt-panel show` once; after that it appears from 121 by itself.
 
+## What each tool shows in Claude Code
+
+- **Biff:** unread mail, whether messages wake the session, and who is online.
+  Press to open the mail or change the setting.
+- **Lux:** whether the display answers, and this session's scenes.
+- **Vox:** the voice, speech or chimes, and the music that is playing. Press to
+  switch to chimes and back, or to pause and resume the music.
+
 ## Install in Claude Code
 
 Needs Claude Code 2.1.358 or later.
@@ -68,6 +76,7 @@ Needs Claude Code 2.1.358 or later.
 /plugin install punt-panel@punt-panel
 /plugin install punt-panel-biff@punt-panel
 /plugin install punt-panel-lux@punt-panel
+/plugin install punt-panel-vox@punt-panel
 ```
 
 ## Add a Claude Code tool
@@ -110,7 +119,8 @@ password that [Gitleaks](https://gitleaks.io) recognizes.
 start a session with it:
 
 ```text
-claude --plugin-dir plugin --plugin-dir providers/biff --plugin-dir providers/lux
+claude --plugin-dir plugin --plugin-dir providers/biff --plugin-dir providers/lux \
+  --plugin-dir providers/vox
 ```
 
 See [TESTING.md](TESTING.md) for the tests and limits, and
