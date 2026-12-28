@@ -21,6 +21,9 @@ export const COLORS: Record<PanelTone, string> = {
   error: '#e06c75',
 }
 
+/** Claude Code's name for the background of a person's message, in every theme. */
+export const HOVERED = 'userMessageBackground'
+
 /** Claude Code's names for its own colors: it paints them to suit the theme. */
 export const OWN_COLORS: Record<PanelTone, string> = {
   normal: 'text',

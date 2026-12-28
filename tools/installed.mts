@@ -66,6 +66,19 @@ try {
   await check('after a restart it is hidden, because a person closed it', shows(BAR))
   await session.command('/punt-panel show')
   await check('/punt-panel show shows it once more, still folded', shows(/▶ Biff[\s\S]*▼ Lux/))
+  session.pointAt('▶ Biff')
+  // Claude Code swaps the colors under the pointer, so a text color fills the row.
+  const fills = () => {
+    const line =
+      session
+        .painted()
+        .split('\n')
+        .find(text => text.includes('▶')) ?? ''
+    const swapped = /\[(?:0;)?7m(.*)/.exec(line)?.[1] ?? ''
+
+    return new Set(swapped.match(/\[38;[\d;]+m/g))
+  }
+  await check('a row under the pointer gets one plain background', () => fills().size === 1)
   // A color code that starts with 48 paints a background.
   const heading = () => {
     const line =

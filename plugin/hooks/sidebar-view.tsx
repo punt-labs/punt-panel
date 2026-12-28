@@ -6,6 +6,7 @@ import type { Colors } from './look'
 import type { Line } from './row'
 
 import { nameOf } from './facts'
+import { pointedAt } from './look'
 import { gutterOf, linesOf } from './row'
 import { fit, fitPlace, widthOf } from './text'
 import { TEXT_COLUMNS } from './theme'
@@ -73,7 +74,7 @@ export class SidebarView {
   }
 
   #section(section: PanelSection, isClosed: boolean): RenderElement {
-    const { Box, Button } = this.#ui
+    const { Box } = this.#ui
     // OpenCode's rule: a list of one or two servers does not fold.
     const canFold = section.id !== 'mcp' || section.rows.length > 2
     const isFolded = canFold && isClosed
@@ -81,13 +82,9 @@ export class SidebarView {
 
     return (
       <Box key={section.id} flexDirection="column">
-        {canFold ? (
-          <Button key={`fold:${section.id}`} plain onPress={() => this.#actions.onFold(section.id)}>
-            {heading}
-          </Button>
-        ) : (
-          heading
-        )}
+        {canFold
+          ? this.#button(`fold:${section.id}`, heading, () => this.#actions.onFold(section.id))
+          : heading}
         {!isFolded && section.rows.flatMap((row, i) => this.#row(section, row, i))}
       </Box>
     )
@@ -105,18 +102,28 @@ export class SidebarView {
 
     return (
       <Text wrap="truncate-end">
-        <Text color={this.#colors.normal}>{mark}</Text>
-        <Text weight="bold" color={this.#colors.normal}>
-          {title}
-        </Text>
-        {isFolded && this.#words(count)}
+        {this.#words({ text: mark }, canFold)}
+        {this.#words({ text: title, bold: true }, canFold)}
+        {isFolded && this.#words(count, canFold)}
       </Text>
+    )
+  }
+
+  /** In a keyed Box of its own, or pointing at it would mark the whole section. */
+  #button(key: string, words: RenderElement, onPress: () => Promise<void>): RenderElement {
+    const { Box, Button } = this.#ui
+
+    return (
+      <Box key={`at:${key}`}>
+        <Button key={key} plain onPress={onPress}>
+          {words}
+        </Button>
+      </Box>
     )
   }
 
   /** Each line is its own button: in one that holds a Box, all would move a column right. */
   #row(section: PanelSection, row: PanelRow, i: number): RenderElement[] {
-    const { Button } = this.#ui
     const gutter = gutterOf(section.rows)
     const { action } = row
 
@@ -124,34 +131,34 @@ export class SidebarView {
       const key = at === 0 ? `${section.id}:${i}` : `${section.id}:${i}:${at}`
       const mark = at === 0 && row.dot ? '• ' : ' '.repeat(gutter)
       const cells = this.#cells(row, line, mark)
-      if (action === undefined) return cells
 
-      return (
-        <Button key={key} plain onPress={() => this.#actions.onPress(section.id, action)}>
-          {cells}
-        </Button>
-      )
+      return action === undefined
+        ? cells
+        : this.#button(key, cells, () => this.#actions.onPress(section.id, action))
     })
   }
 
   #cells(row: PanelRow, { left, gap, right }: Line, mark: string): RenderElement {
     const { Text } = this.#ui
+    const canPress = row.action !== undefined
 
     return (
       <Text wrap="truncate-end">
-        <Text color={this.#colors[row.dot ?? 'normal']}>{mark}</Text>
-        {this.#words({ ...row.left, text: left })}
-        {gap}
-        {right && this.#words({ ...row.right, text: right })}
+        {this.#words({ text: mark, tone: row.dot ?? 'normal' }, canPress)}
+        {this.#words({ ...row.left, text: left }, canPress)}
+        {this.#words({ text: gap }, canPress)}
+        {right && this.#words({ ...row.right, text: right }, canPress)}
       </Text>
     )
   }
 
-  #words({ text, tone = 'normal', bold = false }: PanelText): RenderElement {
+  #words({ text, tone = 'normal', bold = false }: PanelText, canPress: boolean): RenderElement {
     const { Text } = this.#ui
+    const color = this.#colors[tone]
+    const hover = canPress ? { hover: pointedAt(color) } : {}
 
     return (
-      <Text color={this.#colors[tone]} weight={bold ? 'bold' : 'regular'}>
+      <Text color={color} weight={bold ? 'bold' : 'regular'} {...hover}>
         {text}
       </Text>
     )

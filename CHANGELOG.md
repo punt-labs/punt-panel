@@ -35,6 +35,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - On a light theme the panel was white text on black. It now uses Claude Code's
   own colors there, and on the colorblind and ANSI dark themes.
 - The sidebar had a gray frame around it.
+- A row under the pointer was a patchwork of bright colors. It now has one quiet
+  gray background.
 - The bar touched the text above it. A blank line now separates them.
 - The heading showed the folder's name even when the session had a title.
 - Biff's row says `Wake on` or `Wake off`, as in OpenCode, not `mesg on`.
