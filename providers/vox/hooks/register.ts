@@ -3,6 +3,7 @@ import type { EngineInterface, Register } from 'claude-code'
 import type { VoxStatus } from './voice'
 
 import { Backoff } from './backoff'
+import { isVoxCall } from './tool-call'
 import { parseMusic, parseStatus, voxSection } from './voice'
 
 /**
@@ -167,9 +168,7 @@ export const register: Register = on => {
   // Claude may have changed something in Vox.
   on('tool.call', async ($, e, next) => {
     const result = await next(e)
-    const isVox =
-      e.tool === 'Bash' ? /\bvox\b/u.test(e.command) : e.tool.startsWith('mcp__plugin_vox_')
-    if (isVox) void refresh($)
+    if (isVoxCall(e)) void refresh($)
 
     return result
   })
