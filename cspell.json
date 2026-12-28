@@ -18,8 +18,10 @@
     "diffutils",
     "dont",
     "earendil",
+    "elevenlabs",
     "elif",
     "envrc",
+    "espeak",
     "fetchurl",
     "gnugrep",
     "gnumake",
@@ -37,6 +39,7 @@
     "toplevel",
     "typebox",
     "undrawn",
+    "voxd",
     "zizmor"
   ]
 }

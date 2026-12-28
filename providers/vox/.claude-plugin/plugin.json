@@ -1,0 +1,8 @@
+{
+  "name": "punt-panel-vox",
+  "version": "0.1.0",
+  "description": "Shows Vox's voice and music in punt-panel",
+  "author": { "name": "Punt Labs", "email": "hello@punt-labs.com" },
+  "license": "MIT",
+  "dependencies": ["punt-panel"]
+}

@@ -165,7 +165,7 @@ test(
     await clock.advance(1)
     const ui = await $.ui.mount(BAND)
     const pressWake = async () => {
-      await ui.press({ key: 'wake' })
+      await ui.press({ key: 'biff wake' })
       await clock.advance(1)
     }
     await pressWake()
@@ -200,13 +200,13 @@ test('a press on the unread row opens the inbox', { plugins: [presser] }, async 
     return { text: '' }
   })
   const ui = await $.ui.mount(BAND)
-  await ui.press({ key: 'read' })
+  await ui.press({ key: 'biff read' })
   await clock.advance(1)
   expect({ ran, toasts }).toEqual({ ran: ['biff:read'], toasts: [] })
-  await ui.press({ key: 'read' })
+  await ui.press({ key: 'biff read' })
   await clock.advance(1)
   expect(toasts).toEqual(['Could not open Biff mail. Run /biff:read.'])
-  await ui.press({ key: 'other' })
+  await ui.press({ key: 'biff other' })
   await clock.advance(1)
   expect(toasts.at(-1)).toBe('other not handled')
   await ui.unmount()

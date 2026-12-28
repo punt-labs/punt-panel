@@ -19,6 +19,11 @@
       "name": "punt-panel-lux",
       "source": "./providers/lux",
       "description": "Lux's section of the sidebar"
+    },
+    {
+      "name": "punt-panel-vox",
+      "source": "./providers/vox",
+      "description": "Vox's section of the sidebar"
     }
   ]
 }
