@@ -90,16 +90,23 @@ async function change(
   }
 }
 
-async function toggleSpeech($: EngineInterface, now: VoxStatus): Promise<void> {
+/** Vox has no command for turning only notifications off, so a press never does. */
+async function changeNotify($: EngineInterface, now: VoxStatus): Promise<void> {
+  const [level, notify] =
+    now.notify === 'on' ? (['continuous', 'cont.'] as const) : (['normal', 'on'] as const)
+  await change($, ['notify', level], { notify })
+}
+
+async function changeVoice($: EngineInterface, now: VoxStatus): Promise<void> {
   const isSpeaking = !now.isSpeaking
   await change($, ['speak', isSpeaking ? 'y' : 'n'], { isSpeaking })
 }
 
-async function toggleMusic($: EngineInterface, { music }: VoxStatus): Promise<void> {
-  if (!music) return
-  const [verb, state] =
-    music.state === 'playing' ? (['pause', 'paused'] as const) : (['resume', 'playing'] as const)
-  await change($, ['music', verb], { music: { ...music, state } })
+/** Pausing keeps the place in the album. With none loaded, Vox plays the last one. */
+async function changeMusic($: EngineInterface, now: VoxStatus): Promise<void> {
+  const verbs = { on: 'pause', paused: 'resume', off: 'play' }
+  const music = now.music === 'on' ? 'paused' : 'on'
+  await change($, ['music', verbs[now.music]], { music, fault: '' })
 }
 
 /** Where Claude Code enters the mod. */
@@ -111,8 +118,9 @@ export const register: Register = on => {
   })
 
   on('panel.press', { section: 'vox' }, async ($, e, next) => {
-    if (status && e.action === 'speech') await toggleSpeech($, status)
-    else if (status && e.action === 'music') await toggleMusic($, status)
+    if (status && e.action === 'notify') await changeNotify($, status)
+    else if (status && e.action === 'voice') await changeVoice($, status)
+    else if (status && e.action === 'music') await changeMusic($, status)
     else return next(e)
 
     return { value: { isHandled: true } }

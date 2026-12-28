@@ -30,7 +30,8 @@ export const presser: Plugin = {
             ['biff', 'read'],
             ['biff', 'wake'],
             ['biff', 'other'],
-            ['vox', 'speech'],
+            ['vox', 'notify'],
+            ['vox', 'voice'],
             ['vox', 'music'],
             ['vox', 'other'],
           ].map(([section = '', action = '']) => (
