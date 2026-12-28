@@ -21,8 +21,8 @@ node_modules: package-lock.json
 
 build: validate ## Nothing is compiled: check each mod as Claude Code will read it
 
-clean: ## Remove what the checks wrote
-	rm -rf .tmp/quality .tmp/release-notes.md
+clean: ## Remove what the checks wrote, Claude Code's type files included
+	rm -rf .tmp/quality .tmp/release-notes.md plugin/.claude-plugin/types providers/*/.claude-plugin/types
 
 format: node_modules ## Format the code
 	$(NPM) format

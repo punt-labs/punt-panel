@@ -30,7 +30,10 @@ session with `--plugin-dir` too. Every change goes through a pull request.
 [docs/WORKFLOW.md](docs/WORKFLOW.md) has the steps, releases included.
 
 `.claude/rules/` holds copies of punt-kit's `lang-rules/`. Change them there and
-copy them again, never here.
+copy them again, never here. Their relative links are to files in
+[punt-kit](https://github.com/punt-labs/punt-kit). `host-plugins.md` loads by itself
+only for `TESTING.md` and some pages in `docs/`, so read it before you change a
+README in `plugin/` or `providers/`.
 
 ## Documents
 
