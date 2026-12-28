@@ -7,12 +7,16 @@ import { parseStatus, voxSection } from './voice'
 
 /** Each question starts two programs, so it is not asked often. */
 const POLL_MS = 30_000
+/** Asking which folder the session is in starts nothing. */
+const FOLDER_MS = 1000
 
 const backoff = new Backoff()
 /** The latest answer, and nothing while Vox is unavailable. */
 let status: VoxStatus | undefined
 /** The folder that answer is about. Vox's settings are per folder. */
 let folder = ''
+/** The folder last asked about, whether or not Vox has answered. */
+let asked = ''
 let sent = ''
 let showing = Promise.resolve()
 /** Counts questions and changes, so that an answer older than another is dropped. */
@@ -53,6 +57,7 @@ async function ask($: EngineInterface): Promise<Answer | undefined> {
   try {
     // Vox's hooks go by the folder the session is in now, not where it started.
     const cwd = await $.session.cwd()
+    asked = cwd
     const [settings, music] = await Promise.all([
       vox($, cwd, ['status', '--json']),
       vox($, cwd, ['music', 'status', '--json']),
@@ -64,8 +69,8 @@ async function ask($: EngineInterface): Promise<Answer | undefined> {
   }
 }
 
-/** Asks Vox for as long as the session lasts, slowing while it fails. */
-async function poll($: EngineInterface): Promise<void> {
+/** Asks Vox once and shows the answer. Resolves to whether there was one. */
+async function refresh($: EngineInterface): Promise<boolean> {
   turns += 1
   const mine = turns
   const answer = await ask($)
@@ -74,10 +79,24 @@ async function poll($: EngineInterface): Promise<void> {
     folder = answer?.folder ?? folder
   }
   await show($)
-  if (answer) backoff.reset()
-  $.clock.after(answer ? POLL_MS : backoff.next(), () => {
+
+  return answer !== undefined
+}
+
+/** Asks Vox for as long as the session lasts, slowing while it fails. */
+async function poll($: EngineInterface): Promise<void> {
+  const isAnswered = await refresh($)
+  if (isAnswered) backoff.reset()
+  $.clock.after(isAnswered ? POLL_MS : backoff.next(), () => {
     void poll($)
   })
+}
+
+/** Shows a folder's own settings soon after the session moves there. */
+async function follow($: EngineInterface): Promise<void> {
+  // Claude Code's CwdChanged event does not come for a `cd`.
+  const cwd = await $.session.cwd().catch(() => asked)
+  if (cwd !== asked) await refresh($)
 }
 
 /** Has Vox make a change, and shows it without waiting for the next poll. */
@@ -91,6 +110,8 @@ async function change(
     turns += 1
     // Taken from what is known now: another press may have ended meanwhile.
     status &&= { ...status, ...known }
+    // An answer about a new folder may have just been dropped: `follow` asks again.
+    asked = folder
     await show($)
   } catch {
     $.ui.toast('Vox did not make the change. Try again.')
@@ -120,6 +141,9 @@ async function changeMusic($: EngineInterface, now: VoxStatus): Promise<void> {
 export const register: Register = on => {
   on('session.start', ($, e, next) => {
     void poll($)
+    $.clock.every(FOLDER_MS, () => {
+      void follow($)
+    })
 
     return next(e)
   })

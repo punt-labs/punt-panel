@@ -233,3 +233,45 @@ test('without a folder, Vox is asked again later', async ($, on) => {
   await clock.advance(31_000)
   expect(panel.lines).toContain('Voice on')
 })
+
+test('a change of folder is shown within a second, and only once', async ($, on) => {
+  const clock = mock.clock(on)
+  new FakePanel(on)
+  const vox = new FakeVox(on)
+  await $.session.start(START)
+  await clock.advance(1)
+  vox.folders.clear()
+  vox.folder = '/other'
+  await clock.advance(1000)
+  expect([...vox.folders]).toEqual(['/other'])
+  await clock.advance(5000)
+  expect(vox.reads).toBe(2)
+  vox.folder = undefined
+  await clock.advance(5000)
+  expect(vox.reads).toBe(2)
+})
+
+test(
+  'a press during a change of folder does not hide the new one',
+  { plugins: [presser] },
+  async ($, on) => {
+    const clock = mock.clock(on)
+    new FakePanel(on)
+    const vox = new FakeVox(on)
+    await $.session.start(START)
+    await clock.advance(1)
+    const ui = await $.ui.mount(BAND)
+    const slow = Promise.withResolvers<undefined>()
+    vox.slow = slow.promise
+    vox.folder = '/other'
+    await clock.advance(1000)
+    await ui.press({ key: 'vox voice' })
+    await clock.advance(1)
+    slow.resolve(undefined)
+    await clock.advance(1)
+    vox.folders.clear()
+    await clock.advance(1000)
+    expect([...vox.folders]).toEqual(['/other'])
+    await ui.unmount()
+  },
+)
