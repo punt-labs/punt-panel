@@ -11,6 +11,8 @@ const POLL_MS = 30_000
 const backoff = new Backoff()
 /** The latest answer, and nothing while Vox is unavailable. */
 let status: VoxStatus | undefined
+/** The folder that answer is about. Vox's settings are per folder. */
+let folder = ''
 let sent = ''
 let showing = Promise.resolve()
 /** Counts questions and changes, so that an answer older than another is dropped. */
@@ -38,23 +40,25 @@ function show($: EngineInterface): Promise<void> {
   return showing
 }
 
-/** Runs Vox in the folder where Claude Code started: its settings are per folder. */
-async function vox($: EngineInterface, args: readonly string[]): Promise<string> {
-  const cwd = await $.session.root()
+async function vox($: EngineInterface, cwd: string, args: readonly string[]): Promise<string> {
   const { exitCode, stdout } = await $.process.run(['vox', ...args], { cwd })
   if (exitCode !== 0) throw new Error(`vox ended with ${exitCode}`)
 
   return stdout
 }
 
-async function readStatus($: EngineInterface): Promise<VoxStatus | undefined> {
+type Answer = { status: VoxStatus; folder: string }
+
+async function ask($: EngineInterface): Promise<Answer | undefined> {
   try {
+    // Vox's hooks go by the folder the session is in now, not where it started.
+    const cwd = await $.session.cwd()
     const [settings, music] = await Promise.all([
-      vox($, ['status', '--json']),
-      vox($, ['music', 'status', '--json']),
+      vox($, cwd, ['status', '--json']),
+      vox($, cwd, ['music', 'status', '--json']),
     ])
 
-    return parseStatus(settings, music)
+    return { status: parseStatus(settings, music), folder: cwd }
   } catch {
     return undefined
   }
@@ -64,8 +68,11 @@ async function readStatus($: EngineInterface): Promise<VoxStatus | undefined> {
 async function poll($: EngineInterface): Promise<void> {
   turns += 1
   const mine = turns
-  const answer = await readStatus($)
-  if (mine === turns) status = answer
+  const answer = await ask($)
+  if (mine === turns) {
+    status = answer?.status
+    folder = answer?.folder ?? folder
+  }
   await show($)
   if (answer) backoff.reset()
   $.clock.after(answer ? POLL_MS : backoff.next(), () => {
@@ -80,7 +87,7 @@ async function change(
   known: Partial<VoxStatus>,
 ): Promise<void> {
   try {
-    await vox($, args)
+    await vox($, folder, args)
     turns += 1
     // Taken from what is known now: another press may have ended meanwhile.
     status &&= { ...status, ...known }
