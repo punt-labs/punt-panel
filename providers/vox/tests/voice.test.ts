@@ -13,63 +13,51 @@ function words(settingsText: string, musicText = music()): string[] {
   ]
 }
 
-test('the voice, the notifications and the music are shown', () => {
-  expect(words(settings())).toEqual([
-    'adam | ElevenLabs',
-    'Speech on | /vox:mute',
-    'No music',
-    'speech on',
+test('the voice and the three switches are shown', () => {
+  expect(words(settings(), music(PLAYING))).toEqual([
+    'adam | ElevenLabs v3',
+    'Notify on',
+    'Voice on | /vox:mute',
+    'Music on | /vox:music',
+    'notify, voice, music on',
   ])
-  expect(words(settings({ speak: 'n' }), music(PLAYING))).toEqual([
-    'adam | ElevenLabs',
-    'Chimes only | /vox:unmute',
-    'Music playing | 7 of 12',
-    'slow-rain',
-    'chimes only · music',
+  expect(words(settings({ notify: 'n', speak: 'n' }))).toEqual([
+    'adam | ElevenLabs v3',
+    'Notify off',
+    'Voice off | /vox:unmute',
+    'Music off | /vox:music',
+    'all off',
   ])
-  expect(words(settings(), music({ ...PLAYING, paused: true }))).toContain('Music paused | 7 of 12')
 })
 
 test('less usual settings are said as they are', () => {
-  expect(words(settings({ notify: 'c' }))).toContain('Speech on, continuous | /vox:mute')
-  expect(words(settings({ notify: 'n' }))).toContain('Notifications off | vox notify normal')
-  expect(words(settings({ voice: NOTHING, provider: 'new' }))).toContain('Default voice | new')
-  expect(words(settings({ speak: NOTHING }))).toContain('Speech on | /vox:mute')
-})
-
-test('albums being made are listed, and other notes are not', () => {
-  const creation = ['making: slow-rain', 'old: 2 track(s) failed (last: refused)']
-  expect(words(settings(), music({ creation }))).toEqual([
-    'adam | ElevenLabs',
-    'Speech on | /vox:mute',
-    'No music',
-    'Making music',
-    'slow-rain',
-    'speech on',
-  ])
-  expect(words(settings(), music({ creation: NOTHING }))).toContain('No music')
+  expect(words(settings({ notify: 'c' }))).toContain('Notify cont.')
+  expect(words(settings({ notify: NOTHING }))).toContain('Notify off')
+  expect(words(settings({ speak: NOTHING }))).toContain('Voice on | /vox:mute')
+  expect(words(settings(), music({ ...PLAYING, paused: true }))).toContain('Music off | /vox:music')
+  const other = settings({ voice: NOTHING, provider: 'new', model: NOTHING })
+  expect(words(other)).toContain('Default voice | new')
 })
 
 test('trouble is said in words', () => {
   expect(words(settings({ selection_error: 'No key for ElevenLabs.' }))).toEqual([
-    'adam | ElevenLabs',
+    'adam | ElevenLabs v3',
     'Cannot speak',
     'No key for ElevenLabs.',
-    'Speech on | /vox:mute',
-    'No music',
+    'Notify on',
+    'Voice on | /vox:mute',
+    'Music off | /vox:music',
     'cannot speak',
   ])
-  const stopped = { ...PLAYING, now_playing: NOTHING }
   const fault = { part_index: 1, reason: 'mpv is not installed', kind: 'spawn' }
-  const seen = words(settings(), music({ ...stopped, playback_error: fault }))
-  expect(seen.slice(2, 5)).toEqual(['Music stopped', 'slow-rain', 'mpv is not installed'])
-  expect(words(settings(), music(stopped)).slice(2, 4)).toEqual(['Music stopped', 'slow-rain'])
+  const seen = words(settings(), music({ playback_error: fault }))
+  expect(seen.slice(3, 5)).toEqual(['Music off | /vox:music', 'mpv is not installed'])
 })
 
 test('Vox turned off in the folder says how to turn it on', () => {
   const seen = words(settings({ enabled: false }), music(PLAYING))
   expect(seen).toEqual(['Off here | /vox:vox enable', 'off'])
-  expect(words(settings({ enabled: NOTHING }))).toContain('adam | ElevenLabs')
+  expect(words(settings({ enabled: NOTHING }))).toContain('adam | ElevenLabs v3')
 })
 
 test('without its service, or with another answer, there is no status', () => {

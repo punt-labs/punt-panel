@@ -64,8 +64,8 @@ Claude Code places a sidebar nobody asked for only from 144 columns. Between
 - **Biff:** unread mail, whether messages wake the session, and who is online.
   Press to open the mail or change the setting.
 - **Lux:** whether the display answers, and this session's scenes.
-- **Vox:** the voice, speech or chimes, and the music that is playing. Press to
-  switch to chimes and back, or to pause and resume the music.
+- **Vox:** the voice, and whether notifications, speech and music are on. Press
+  one to change it.
 
 ## Install in Claude Code
 

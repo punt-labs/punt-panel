@@ -1,28 +1,19 @@
 import type { PanelRow, PanelSection } from 'punt-panel'
 
-type Music = {
-  state: 'playing' | 'paused' | 'stopped'
-  album: string
-  /** Which track of how many. Empty when none is playing. */
-  place: string
-  /** Why it stopped, when Vox says. */
-  fault: string
-}
-
 /** What Vox says about itself in the folder of this session. */
 export type VoxStatus = {
   isOn: boolean
   voice: string
-  provider: string
+  /** The provider and its model. */
+  engine: string
   /** Why Vox cannot speak. Empty when it can. */
   trouble: string
+  notify: 'on' | 'cont.' | 'off'
   /** Whether notifications are spoken. If not, they are chimes. */
   isSpeaking: boolean
-  /** `y` on, `c` continuous, `n` off. */
-  level: string
-  music: Music | undefined
-  /** The albums being made. */
-  making: string[]
+  music: 'on' | 'paused' | 'off'
+  /** Why the music stopped, when Vox says. */
+  fault: string
 }
 
 type Fields = Readonly<Record<string, unknown>>
@@ -34,7 +25,6 @@ const PROVIDERS = new Map([
   ['say', 'Say'],
   ['espeak', 'eSpeak'],
 ])
-const MAKING = 'making: '
 
 function isFields(value: unknown): value is Fields {
   return typeof value === 'object' && value !== null
@@ -52,22 +42,25 @@ function textIn(fields: Fields, key: string): string {
   return typeof value === 'string' ? value : ''
 }
 
-function musicIn(program: Fields): Music | undefined {
-  const album = textIn(program, 'name')
-  if (album === '') return undefined
-  const track = fieldsIn(program, 'now_playing')
-  const place = [track['index'], track['of']].filter(part => typeof part === 'number').join(' of ')
-  const fault = textIn(fieldsIn(program, 'playback_error'), 'reason')
-  const state = program['paused'] === true ? 'paused' : 'playing'
+function engineIn(own: Fields): string {
+  const provider = textIn(own, 'provider')
+  // The provider is named beside it, so `eleven_v3` is just `v3`.
+  const model = textIn(own, 'model').replace('eleven_', '')
 
-  return { state: place === '' ? 'stopped' : state, album, place, fault }
+  return `${PROVIDERS.get(provider) ?? provider} ${model}`.trim()
 }
 
-function makingIn(program: Fields): string[] {
-  const notes: unknown = program['creation']
-  const lines = Array.isArray(notes) ? notes.filter(note => typeof note === 'string') : []
+function notifyIn(own: Fields): VoxStatus['notify'] {
+  const level = textIn(own, 'notify')
+  if (level === 'c') return 'cont.'
 
-  return lines.filter(note => note.startsWith(MAKING)).map(note => note.slice(MAKING.length))
+  return level === 'y' ? 'on' : 'off'
+}
+
+function musicIn(program: Fields): VoxStatus['music'] {
+  if (program['mode'] !== 'playing') return 'off'
+
+  return program['paused'] === true ? 'paused' : 'on'
 }
 
 function parse(text: string): Fields {
@@ -85,26 +78,25 @@ export function parseStatus(settings: string, music: string): VoxStatus {
   if (own['daemon'] !== 'running') throw new TypeError('Vox is not running')
   const { program } = parse(music)
   if (!isFields(program)) throw new TypeError('not a Vox music status')
-  const provider = textIn(own, 'provider')
 
   return {
     isOn: own['enabled'] !== false,
     voice: textIn(own, 'voice') || 'Default voice',
-    provider: PROVIDERS.get(provider) ?? provider,
+    engine: engineIn(own),
     trouble: textIn(own, 'selection_error'),
+    notify: notifyIn(own),
     // As in Vox, no setting means speech.
     isSpeaking: own['speak'] !== 'n',
-    level: textIn(own, 'notify'),
     music: musicIn(program),
-    making: makingIn(program),
+    fault: textIn(fieldsIn(program, 'playback_error'), 'reason'),
   }
 }
 
-function voiceRows({ voice, provider, trouble }: VoxStatus): PanelRow[] {
+function voiceRows({ voice, engine, trouble }: VoxStatus): PanelRow[] {
   const row: PanelRow = {
     dot: trouble ? 'error' : 'success',
     left: { text: voice, bold: true },
-    right: { text: provider, tone: 'muted' },
+    right: { text: engine, tone: 'muted' },
   }
 
   if (!trouble) return [row]
@@ -116,57 +108,32 @@ function voiceRows({ voice, provider, trouble }: VoxStatus): PanelRow[] {
   ]
 }
 
-function speechRow({ isSpeaking, level }: VoxStatus): PanelRow {
-  if (level === 'n') {
-    return {
-      left: { text: 'Notifications off', tone: 'muted' },
-      right: { text: 'vox notify normal', tone: 'muted' },
-    }
-  }
-  const text = isSpeaking ? 'Speech on' : 'Chimes only'
-
-  return {
-    left: { text: level === 'c' ? `${text}, continuous` : text },
-    right: { text: isSpeaking ? '/vox:mute' : '/vox:unmute', tone: 'muted' },
-    action: 'speech',
-  }
-}
-
-function musicRows(music: Music | undefined): PanelRow[] {
-  if (!music) return [{ left: { text: 'No music', tone: 'muted' } }]
-  const { state, album, place, fault } = music
-  const name: PanelRow = { left: { text: album }, isNested: true }
-  if (state === 'stopped') {
-    const why: PanelRow = { left: { text: fault, tone: 'error' }, isNested: true }
-
-    return [{ left: { text: 'Music stopped', tone: 'error' } }, name, ...(fault ? [why] : [])]
-  }
+function switchRows({ notify, isSpeaking, music, fault }: VoxStatus): PanelRow[] {
+  const why: PanelRow = { left: { text: fault, tone: 'error' }, isNested: true }
 
   return [
+    { left: { text: `Notify ${notify}` }, action: 'notify' },
     {
-      left: { text: `Music ${state}` },
-      right: { text: place, tone: 'muted' },
+      left: { text: isSpeaking ? 'Voice on' : 'Voice off' },
+      right: { text: isSpeaking ? '/vox:mute' : '/vox:unmute', tone: 'muted' },
+      action: 'voice',
+    },
+    {
+      left: { text: music === 'on' ? 'Music on' : 'Music off' },
+      right: { text: '/vox:music', tone: 'muted' },
       action: 'music',
     },
-    name,
+    ...(fault ? [why] : []),
   ]
 }
 
-function makingRows(albums: readonly string[]): PanelRow[] {
-  if (albums.length === 0) return []
+function summaryOf({ trouble, notify, isSpeaking, music }: VoxStatus): PanelSection['summary'] {
+  if (trouble) return { text: 'cannot speak', tone: 'error' }
+  const switches = { notify: notify !== 'off', voice: isSpeaking, music: music === 'on' }
+  const on = Object.entries(switches).filter(([, isOn]) => isOn)
+  const names = on.map(([name]) => name).join(', ')
 
-  return [
-    { left: { text: 'Making music', tone: 'muted' } },
-    ...albums.map(text => ({ left: { text }, isNested: true })),
-  ]
-}
-
-function summaryOf(status: VoxStatus): PanelSection['summary'] {
-  if (status.trouble) return { text: 'cannot speak', tone: 'error' }
-  const spoken = status.isSpeaking ? 'speech on' : 'chimes only'
-  const text = status.level === 'n' ? 'notifications off' : spoken
-
-  return { text: status.music?.state === 'playing' ? `${text} · music` : text, tone: 'muted' }
+  return { text: names ? `${names} on` : 'all off', tone: 'muted' }
 }
 
 /** Vox's rows, for a service that answered. */
@@ -182,11 +149,6 @@ export function voxSection(status: VoxStatus): PanelSection {
   return {
     ...section,
     summary: summaryOf(status),
-    rows: [
-      ...voiceRows(status),
-      speechRow(status),
-      ...musicRows(status.music),
-      ...makingRows(status.making),
-    ],
+    rows: [...voiceRows(status), ...switchRows(status)],
   }
 }

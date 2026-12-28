@@ -7,6 +7,7 @@ export function settings(changes: Record<string, unknown> = {}): string {
     enabled: true,
     daemon: 'running',
     provider: 'elevenlabs',
+    model: 'eleven_v3',
     voice: 'adam',
     notify: 'y',
     speak: 'y',
@@ -16,10 +17,10 @@ export function settings(changes: Record<string, unknown> = {}): string {
 
 /** What `vox music status --json` prints, with these fields of the program changed. */
 export function music(changes: Record<string, unknown> = {}): string {
-  const program = { mode: 'off', now_playing: NOTHING, playback_error: NOTHING, creation: [] }
+  const program = { mode: 'off', playback_error: NOTHING }
 
   return JSON.stringify({ program: { ...program, ...changes } })
 }
 
-/** An album on its seventh track. */
-export const PLAYING = { mode: 'playing', name: 'slow-rain', now_playing: { index: 7, of: 12 } }
+/** The fields of the program while an album plays. */
+export const PLAYING = { mode: 'playing', paused: false }

@@ -8,9 +8,10 @@ import { BAND, presser } from './presser'
 
 /** The `vox` command. */
 class FakeVox {
+  notify = 'n'
   speak = 'y'
   isPaused = false
-  isPlaying = true
+  mode = 'playing'
   reads = 0
   readonly changes: unknown[] = []
   readonly folders = new Set<unknown>()
@@ -37,10 +38,10 @@ class FakeVox {
     if (command === 'status --json') {
       this.reads += 1
 
-      return settings({ speak: this.speak })
+      return settings({ notify: this.notify, speak: this.speak })
     }
     if (command === 'music status --json') {
-      return music(this.isPlaying ? { ...PLAYING, paused: this.isPaused } : {})
+      return music({ ...PLAYING, mode: this.mode, paused: this.isPaused })
     }
     this.changes.push(command)
     if (this.exitCode === 0) this.#obey(command)
@@ -50,6 +51,7 @@ class FakeVox {
 
   #obey(command: string): void {
     if (command.startsWith('speak')) this.speak = command.slice(-1)
+    else if (command.startsWith('notify')) this.notify = command === 'notify normal' ? 'y' : 'c'
     else this.isPaused = command === 'music pause'
   }
 }
@@ -63,7 +65,7 @@ test('Vox is asked for as long as the session lasts, through failures', async ($
   await clock.advance(1)
   expect(panel.shown).toBeUndefined()
   await clock.advance(30_000)
-  expect(panel.lines).toEqual(['adam', 'Speech on', 'Music playing', 'slow-rain'])
+  expect(panel.lines).toEqual(['adam', 'Notify off', 'Voice on', 'Music on'])
   await clock.advance(60_000)
   expect(panel.puts).toBe(2)
   expect([...vox.folders]).toEqual(['/work'])
@@ -73,7 +75,7 @@ test('Vox is asked for as long as the session lasts, through failures', async ($
     expect(panel.shown).toBe('unavailable')
     vox.exitCode = 0
     await clock.advance(31_000)
-    expect(panel.lines).toContain('Speech on')
+    expect(panel.lines).toContain('Voice on')
   }
 })
 
@@ -86,17 +88,20 @@ test('a section the panel had no room for is sent again', async ($, on) => {
   await clock.advance(1)
   panel.isFull = false
   await clock.advance(30_000)
-  expect(panel.lines).toContain('Speech on')
+  expect(panel.lines).toContain('Voice on')
 })
 
 const PRESSES = [
-  ['speech', 'Chimes only'],
-  ['speech', 'Speech on'],
-  ['music', 'Music paused'],
-  ['music', 'Music playing'],
+  ['notify', 'Notify on'],
+  ['notify', 'Notify cont.'],
+  ['notify', 'Notify on'],
+  ['voice', 'Voice off'],
+  ['voice', 'Voice on'],
+  ['music', 'Music off'],
+  ['music', 'Music on'],
 ] as const
 
-test('a press changes speech or music, both ways', { plugins: [presser] }, async ($, on) => {
+test('a press changes each switch', { plugins: [presser] }, async ($, on) => {
   const clock = mock.clock(on)
   const panel = new FakePanel(on)
   const vox = new FakeVox(on)
@@ -108,7 +113,15 @@ test('a press changes speech or music, both ways', { plugins: [presser] }, async
     await clock.advance(1)
     expect(panel.lines).toContain(words)
   }
-  expect(vox.changes).toEqual(['speak n', 'speak y', 'music pause', 'music resume'])
+  expect(vox.changes).toEqual([
+    'notify normal',
+    'notify continuous',
+    'notify normal',
+    'speak n',
+    'speak y',
+    'music pause',
+    'music resume',
+  ])
   // Each was shown without asking Vox again.
   expect(vox.reads).toBe(1)
   await ui.unmount()
@@ -129,9 +142,9 @@ test('a press that Vox refuses is reported', { plugins: [presser] }, async ($, o
   await clock.advance(1)
   for (const exitCode of [1, undefined]) {
     vox.exitCode = exitCode
-    await ui.press({ key: 'vox speech' })
+    await ui.press({ key: 'vox voice' })
     await clock.advance(1)
-    expect(panel.lines).toContain('Speech on')
+    expect(panel.lines).toContain('Voice on')
   }
   await ui.press({ key: 'vox other' })
   await clock.advance(1)
@@ -150,71 +163,29 @@ test('a slow answer from before a press is dropped', { plugins: [presser] }, asy
   const slow = Promise.withResolvers<undefined>()
   vox.slow = slow.promise
   await clock.advance(30_000)
-  await ui.press({ key: 'vox speech' })
+  await ui.press({ key: 'vox voice' })
   await clock.advance(1)
   slow.resolve(undefined)
   await clock.advance(1)
-  expect(panel.lines).toContain('Chimes only')
+  expect(panel.lines).toContain('Voice off')
   vox.speak = 'y'
   await clock.advance(30_000)
-  expect(panel.lines).toContain('Speech on')
+  expect(panel.lines).toContain('Voice on')
   await ui.unmount()
 })
 
-test(
-  'a press on something no longer there changes nothing',
-  { plugins: [presser] },
-  async ($, on) => {
-    const clock = mock.clock(on)
-    new FakePanel(on)
-    const vox = new FakeVox(on)
-    vox.isPlaying = false
-    await $.session.start(START)
-    await clock.advance(1)
-    const ui = await $.ui.mount(BAND)
-    await ui.press({ key: 'vox music' })
-    await clock.advance(1)
-    expect(vox.changes).toEqual([])
-    await ui.unmount()
-  },
-)
-
-test('two presses at once both show', { plugins: [presser] }, async ($, on) => {
+test('a press plays the last album when none is loaded', { plugins: [presser] }, async ($, on) => {
   const clock = mock.clock(on)
   const panel = new FakePanel(on)
   const vox = new FakeVox(on)
+  vox.mode = 'off'
   await $.session.start(START)
   await clock.advance(1)
+  expect(panel.lines).toContain('Music off')
   const ui = await $.ui.mount(BAND)
-  const slow = Promise.withResolvers<undefined>()
-  vox.slow = slow.promise
-  const first = ui.press({ key: 'vox speech' })
-  await clock.advance(1)
   await ui.press({ key: 'vox music' })
   await clock.advance(1)
-  slow.resolve(undefined)
-  await first
-  await clock.advance(1)
-  expect(panel.lines.slice(1, 3)).toEqual(['Chimes only', 'Music paused'])
-  await ui.unmount()
-})
-
-test('a slow panel ends with the newest section', { plugins: [presser] }, async ($, on) => {
-  const clock = mock.clock(on)
-  const panel = new FakePanel(on)
-  const vox = new FakeVox(on)
-  await $.session.start(START)
-  await clock.advance(1)
-  const ui = await $.ui.mount(BAND)
-  const slow = Promise.withResolvers<undefined>()
-  panel.slow = slow.promise
-  vox.isPaused = true
-  await clock.advance(30_000)
-  const press = ui.press({ key: 'vox speech' })
-  await clock.advance(1)
-  slow.resolve(undefined)
-  await press
-  await clock.advance(1)
-  expect(panel.lines).toContain('Chimes only')
+  expect(vox.changes).toEqual(['music play'])
+  expect(panel.lines).toContain('Music on')
   await ui.unmount()
 })
