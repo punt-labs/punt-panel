@@ -14,8 +14,7 @@ this guide, the guide is what to build.
    text, tones and actions. It never sends a color, a width or a position, and is
    never told which form is on screen.
 2. **A toggle can be clicked, and shows its command.** The left side says the
-   current state. The right side names the slash command that does the same as
-   the click. A person learns the command by using the panel.
+   current state. The right side names the slash command for the same setting. A person learns the command by using the panel.
 3. **Once is enough.** A click takes effect. Nothing asks "are you sure?" and
    nothing needs a second switch.
 4. **Words first, color second.** Every state is readable without color.
@@ -29,7 +28,7 @@ this guide, the guide is what to build.
 | | Sidebar | Bar |
 | --- | --- | --- |
 | Where | Beside the conversation | One line above the prompt |
-| When | Fullscreen, more than 120 columns, not hidden | Every other time |
+| When | Fullscreen, more than 120 columns, not hidden. Pi also needs enough height | Every other time |
 | Shows | Heading and rows | Title and summary |
 | Size | 42 columns with its border, 37 for text | One line, never a second |
 
@@ -71,14 +70,15 @@ name. The panel holds 12.
   edge.
 - **The left side is the state now,** not what a click would do: `Voice on`, never
   `Turn voice off`.
-- **The right side is the command that does the same as the click,** muted, with
+- **The right side is the command for the same setting,** muted, with
   the plugin's prefix: `/vox:mute`, never `/mute`.
 - **When on and off are two commands, show the one that applies now.** `Voice on`
   shows `/vox:mute`. `Voice off` shows `/vox:unmute`.
 - **Show only a command that is installed.** Otherwise leave the right side empty.
-- **The click and the command do exactly the same,** including what is saved.
+- **The click and the command save the same choice.** A command may also take the
+  value, as in `/biff:wake off`.
 - **The row changes at once.** If the tool refuses, it goes back and says why.
-- **More than two values** go round in a fixed order: `Notify on`, then
+- **More than two values** go round in a fixed order: `Notify off`, `Notify on`,
   `Notify continuous`.
 - **A row that cannot be clicked has no hover background.**
 
@@ -91,7 +91,8 @@ switch. It covers everything of that product that could start the agent.
 | --- | --- | --- | --- |
 | On | `Wake on` | warning | adds `· wake` |
 | Off | `Wake off` | muted | nothing |
-| On, but cannot arrive | `Wake on`, then a nested row with the reason | error | adds `· wake failed` |
+| On, and the host does not say if it can arrive | `Wake on`, then a nested row `Not known if it can arrive` and what to check | warning | adds `· wake` |
+| On, but cannot arrive | `Wake on`, then a nested row with the reason and the fix | error | adds `· wake failed` |
 | Not known | No row | | nothing |
 
 - `Wake on` uses the warning tone because the agent may act, and cost money,
@@ -173,7 +174,8 @@ survive restarts. The tool saves its own settings; the panel keeps no copy.
 | | Claude Code | Pi |
 | --- | --- | --- |
 | Sections | MCP, Biff, Lux, Vox | MCP, Biff, Lux |
-| Toggles can be clicked | Yes | No. Pi does not send presses, so use the command shown |
+| Headings fold on a click | Yes | Yes |
+| Toggles change on a click | Yes | Not yet. Use the command shown |
 | Cost | Shown | Not shown |
 | Biff's online count | With the time it was taken | Live, without a time |
 | `/punt-panel show` and `hide` | Yes | Yes |
@@ -186,11 +188,12 @@ survive restarts. The tool saves its own settings; the panel keeps no copy.
 | Opens from | Always there | `Projects ▸ <repo> ▸ Vox` | `Services ▸ <computer> ▸ Vox Player ▸ Music` |
 | Notify | `Notify on`, press to change | `Off`, `On`, `Continuous` | |
 | Voice | `Voice on` with `/vox:mute` | `Off`, `On` | |
-| Voice engine | `adam` and `ElevenLabs v3`, to read | Provider, model and voice, to change | |
+| Speaker and engine | `adam` and `ElevenLabs v3`, to read | Provider, model and speaker, to change | |
 | Music | `Music on` with `/vox:music` | | Albums, tracks, pause, next, previous |
 | Wake | None. Vox never starts an idle agent | None | None |
 
 Each setting comes from Vox and has the same name and values wherever it appears.
+`Voice off` still plays chimes. `Notify off` is silent.
 
 ## Before you ship a section
 
