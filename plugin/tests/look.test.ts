@@ -72,7 +72,9 @@ for (const theme of OTHERS) {
     expect(host.backgrounds).toEqual(['transparent'])
     const ui = await $.ui.mount(PANE)
     const colors = colorsIn(await ui.drawn())
-    expect(colors).toContain('text')
+    expect(colors).toContain('inactive')
+    // Any theme can be on in a terminal it does not match, so main text has no color.
+    expect(colors.has('text')).toBe(false)
     expect([...colors].filter(color => color.startsWith('#'))).toEqual([])
     await ui.unmount()
     await band.unmount()
@@ -93,7 +95,6 @@ test(
     expect(host.theme).toBe('dark')
     for (const view of views) {
       const drawing = await view.drawn()
-      expect(colorsIn(drawing)).toContain('text')
       expect(isOpenCode(drawing)).toBe(false)
       await view.unmount()
     }
@@ -107,7 +108,7 @@ test('a routine read just after a change does not bring the old theme back', asy
   await $.config.set(PICK_LIGHT)
   await clock.advance(5000)
   expect(host.theme).toBe('light')
-  expect(colorsIn(await ui.drawn())).toContain('text')
+  expect(colorsIn(await ui.drawn())).toContain('inactive')
   host.theme = 'dark'
   await clock.advance(5000)
   expect(colorsIn(await ui.drawn())).toContain('#808080')
@@ -130,7 +131,7 @@ test('a theme changed elsewhere is found, and one that cannot be read is kept', 
   const ui = await $.ui.mount(PANE)
   host.theme = undefined
   await clock.advance(5000)
-  expect(colorsIn(await ui.drawn())).toContain('text')
+  expect(colorsIn(await ui.drawn())).toContain('inactive')
   host.theme = 'dark'
   await clock.advance(5000)
   expect(colorsIn(await ui.drawn())).toContain('#808080')

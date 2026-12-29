@@ -39,7 +39,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Fixed
 
 - Names and switches stay easy to read when the terminal is light and Claude
-  Code's theme is dark.
+  Code's theme is dark, colorblind and ANSI themes included.
 - On a light theme the panel was white text on black. It now uses Claude Code's
   own colors there, and on the colorblind and ANSI dark themes.
 - The sidebar had a gray frame around it.

@@ -10,12 +10,12 @@ import { COLORS, HOVERED, OWN_COLORS } from './theme'
 export type Colors = Record<PanelTone, Color>
 
 /**
- * What colors a text at rest. OpenCode's white is left to the terminal's own text
- * color: Claude Code's theme can be dark while the terminal is light, and white
- * is lost there.
+ * What colors a text at rest. Main text is left to the terminal's own text color on
+ * every theme: Claude Code's theme can be dark while the terminal is light, and its
+ * white is lost there.
  */
 export function atRest(color: Color): { color?: Color } {
-  return color === COLORS.normal ? {} : { color }
+  return color === COLORS.normal || color === OWN_COLORS.normal ? {} : { color }
 }
 
 /**
