@@ -151,6 +151,7 @@ shows as unavailable, not as empty. There is no Vox section in Pi.
 
 ## Documentation
 
+[Design System](docs/DESIGN-SYSTEM.md) |
 [Add a Tool](docs/ADDING-A-TOOL.md) |
 [Design](DESIGN.md) |
 [Testing](TESTING.md) |
