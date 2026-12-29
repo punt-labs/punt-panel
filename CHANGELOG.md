@@ -6,6 +6,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- A design system for tool sections: layout, toggles and the commands beside
+  them, Wake, tones, wording and states.
 - Pi can show tool sections beside the conversation in wide fullscreen terminals
   or in one line above the input. If docking is unavailable it explains why
   once and keeps the bar. This preview does not install any providers.
