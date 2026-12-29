@@ -117,6 +117,11 @@ A tool picks a tone for its meaning. The panel picks the color.
 
 Contrast is measured on OpenCode's background, `#141414`. All five pass 4.5.
 
+In Claude Code, `normal` text is drawn in the terminal's own text color, which is
+near white on a dark terminal and black on a light one. Claude Code can be on its
+dark theme while the terminal is light, as when Lux changes to Light. White is used
+only under the pointer, where the background stays dark.
+
 On every other theme the panel uses the host's own colors, so light, colorblind
 and ANSI themes keep the colors the person chose. In Claude Code these are
 `text`, `inactive`, `warning`, `success` and `error`.

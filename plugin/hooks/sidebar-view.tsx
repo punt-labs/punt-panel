@@ -6,7 +6,7 @@ import type { Colors } from './look'
 import type { Line } from './row'
 
 import { nameOf } from './facts'
-import { pointedAt } from './look'
+import { atRest, pointedAt } from './look'
 import { gutterOf, linesOf } from './row'
 import { fit, fitPlace, widthOf } from './text'
 import { TEXT_COLUMNS } from './theme'
@@ -43,7 +43,7 @@ export class SidebarView {
     return (
       <Box flexDirection="column" height={height} paddingLeft={2} paddingRight={2}>
         <Box flexShrink={0} paddingBottom={1}>
-          <Text weight="bold" color={this.#colors.normal}>
+          <Text weight="bold" {...atRest(this.#colors.normal)}>
             {fit(nameOf(facts), this.#width)}
           </Text>
         </Box>
@@ -63,7 +63,7 @@ export class SidebarView {
 
     return (
       <Box flexDirection="column">
-        <Text weight="bold" color={this.#colors.normal}>
+        <Text weight="bold" {...atRest(this.#colors.normal)}>
           Context
         </Text>
         <Text color={this.#colors.muted}>{tokens.toLocaleString('en-US')} tokens</Text>
@@ -158,7 +158,7 @@ export class SidebarView {
     const hover = canPress ? { hover: pointedAt(color) } : {}
 
     return (
-      <Text color={color} weight={bold ? 'bold' : 'regular'} {...hover}>
+      <Text {...atRest(color)} weight={bold ? 'bold' : 'regular'} {...hover}>
         {text}
       </Text>
     )

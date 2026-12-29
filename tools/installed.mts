@@ -93,6 +93,20 @@ try {
     'the sidebar has no gray frame',
     () => heading() !== '' && !heading().includes('[48;'),
   )
+  // Claude Code can be on its dark theme in a light terminal, where white is lost.
+  const colorOfName = () => {
+    const line =
+      session
+        .painted()
+        .split('\n')
+        .find(text => text.includes('Context')) ?? ''
+
+    return line.slice(0, line.indexOf('Context')).match(/\[(?:[\d;]*;)?(?:38;[\d;]+|39|0)?m/g)
+  }
+  await check(
+    "names are in the terminal's own text color",
+    () => !(colorOfName()?.at(-1) ?? '38;').includes('38;'),
+  )
   const dark = heading()
   await session.command('/config theme=light')
   await check('a light theme recolors it', () => heading() !== '' && heading() !== dark)

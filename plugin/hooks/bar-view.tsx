@@ -4,7 +4,7 @@ import type { PanelSection } from '../types'
 import type { Colors } from './look'
 
 import { SEPARATOR } from './bar'
-import { pointedAt } from './look'
+import { atRest, pointedAt } from './look'
 
 /** Called with the section and the action of the row that was pressed. */
 export type OnPress = (section: string, action: string) => Promise<void>
@@ -46,10 +46,10 @@ export class BarView {
     const hover = (own: Color) => (action === undefined ? {} : { hover: pointedAt(own) })
     const words = (
       <Text>
-        <Text color={normal} {...hover(normal)}>
+        <Text {...atRest(normal)} {...hover(normal)}>
           {title}
         </Text>
-        <Text color={color} {...hover(color)}>
+        <Text {...atRest(color)} {...hover(color)}>
           {' '}
           {summary.text}
         </Text>

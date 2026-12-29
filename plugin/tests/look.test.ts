@@ -12,6 +12,11 @@ function colorsIn(drawing: unknown): Set<string> {
   return new Set(Array.from(found, match => match[1] ?? ''))
 }
 
+/** Whether a drawing has any of OpenCode's colors: only those are written as numbers. */
+function isOpenCode(drawing: unknown): boolean {
+  return [...colorsIn(drawing)].some(color => color.startsWith('#'))
+}
+
 /** The person changes the theme from dark to light in the settings. */
 const PICK_LIGHT = {
   key: 'theme',
@@ -38,7 +43,11 @@ test("the dark theme gets OpenCode's colors", { plugins: [tool] }, async ($, on)
   await clock.advance(1)
   expect(host.backgrounds).toEqual(['transparent'])
   const ui = await $.ui.mount(PANE)
-  expect(colorsIn(await ui.drawn())).toContain('#ffffff')
+  const colors = colorsIn(await ui.drawn())
+  expect(colors).toContain('#808080')
+  // The terminal may be light: its own text color reads on either.
+  expect(colors.has('#ffffff')).toBe(false)
+  expect(colors.has('text')).toBe(false)
   await ui.unmount()
   await band.unmount()
 })
@@ -78,14 +87,14 @@ test(
     await $.session.start(START)
     await $.command.run(typed('fill', 100))
     const views = [await $.ui.mount(PANE), await $.ui.mount(at(100))]
-    for (const view of views) expect(colorsIn(await view.drawn())).toContain('#ffffff')
+    for (const view of views) expect(isOpenCode(await view.drawn())).toBe(true)
     await $.config.set(PICK_LIGHT)
     // The settings still list the old theme.
     expect(host.theme).toBe('dark')
     for (const view of views) {
-      const colors = colorsIn(await view.drawn())
-      expect(colors).toContain('text')
-      expect(colors.has('#ffffff')).toBe(false)
+      const drawing = await view.drawn()
+      expect(colorsIn(drawing)).toContain('text')
+      expect(isOpenCode(drawing)).toBe(false)
       await view.unmount()
     }
   },
@@ -101,7 +110,7 @@ test('a routine read just after a change does not bring the old theme back', asy
   expect(colorsIn(await ui.drawn())).toContain('text')
   host.theme = 'dark'
   await clock.advance(5000)
-  expect(colorsIn(await ui.drawn())).toContain('#ffffff')
+  expect(colorsIn(await ui.drawn())).toContain('#808080')
   await ui.unmount()
 })
 
@@ -111,7 +120,7 @@ test('a theme the settings refuse changes nothing', async ($, on) => {
   await $.session.start(START)
   const ui = await $.ui.mount(PANE)
   await $.config.set(PICK_LIGHT)
-  expect(colorsIn(await ui.drawn())).toContain('#ffffff')
+  expect(colorsIn(await ui.drawn())).toContain('#808080')
   await ui.unmount()
 })
 
@@ -124,6 +133,6 @@ test('a theme changed elsewhere is found, and one that cannot be read is kept', 
   expect(colorsIn(await ui.drawn())).toContain('text')
   host.theme = 'dark'
   await clock.advance(5000)
-  expect(colorsIn(await ui.drawn())).toContain('#ffffff')
+  expect(colorsIn(await ui.drawn())).toContain('#808080')
   await ui.unmount()
 })
