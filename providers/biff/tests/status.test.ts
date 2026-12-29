@@ -27,6 +27,16 @@ test('unread mail is still a warning while it does not wake the session', () => 
   expect(status.section()?.summary).toEqual({ text: '2 unread', tone: 'warning' })
 })
 
+test('a count without a time replaces both the old count and its clock', () => {
+  const status = new BiffStatus()
+  status.hearMailbox(BOX)
+  status.hearCount(22, NOON)
+  status.hearCount(23)
+  expect(status.section()?.rows[2]).toEqual({ left: { text: '23 sessions online', tone: 'muted' } })
+  status.hearSessions([ME], NOON, status.changes)
+  expect(status.section()?.rows[2]?.right?.text).toBe('12:05')
+})
+
 test('an empty inbox is quiet', () => {
   const status = new BiffStatus()
   status.hearMailbox({ ...BOX, count: 0 })

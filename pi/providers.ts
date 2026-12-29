@@ -42,7 +42,10 @@ const biff = Type.Object({
   }),
 })
 
-type Source = Pick<ExtensionAPI, 'events'> & { getAllTools?(): readonly { name: string }[] }
+type Source = Pick<ExtensionAPI, 'events'> & {
+  getAllTools?(): readonly { name: string }[]
+  getCommands?(): readonly { name: string; source: string }[]
+}
 type Put = (section: PanelSection, facts?: object) => void
 
 function inactive(title: string, text: string): PanelSection {
@@ -67,6 +70,10 @@ export function listen(pi: Source, current: string, put: Put): () => void {
   }
 }
 
+function hasCommand(pi: Source, name: string): boolean {
+  return pi.getCommands?.().some(cmd => cmd.source === 'extension' && cmd.name === name) ?? false
+}
+
 function listenLux(pi: Source, current: string, put: Put): () => void {
   return pi.events.on('punt-panel:lux', data => {
     if (Value.Check(disconnected, data) && data.session === current) {
@@ -81,20 +88,22 @@ function listenLux(pi: Source, current: string, put: Put): () => void {
     }
     section.rows.splice(1, 0, {
       left: { text: `Wake ${data.wake}`, tone: data.wake === 'on' ? 'warning' : 'muted' },
-      right: { text: '/lux wake', tone: 'muted' },
+      ...(hasCommand(pi, 'lux:wake') && { right: { text: '/lux:wake', tone: 'muted' as const } }),
     })
     put(section, data)
   })
 }
 
-function biffControls(section: PanelSection, choice: 'on' | 'off' | undefined): void {
+function biffControls(pi: Source, section: PanelSection, choice: 'on' | 'off' | undefined): void {
   // Older providers report mesg only. Never infer automatic turns from that.
   if (choice === undefined) {
     section.rows = section.rows.filter(row => row.action !== 'wake')
     return
   }
   for (const row of section.rows) {
-    if (row.action === 'wake') row.right = { text: '/biff wake', tone: 'muted' }
+    if (row.action !== 'wake') continue
+    if (hasCommand(pi, 'biff:wake')) row.right = { text: '/biff:wake', tone: 'muted' }
+    else delete row.right
   }
 }
 
@@ -127,7 +136,7 @@ function listenBiff(pi: Source, current: string, put: Put): () => void {
     let choice: 'on' | 'off' | undefined
     if (Value.Check(biff, data)) {
       status.hearMailbox({ ...data.mailbox, isTaking: data.wake === 'on' })
-      if (data.online) status.hearCount(data.online.count, new Date(data.online.at))
+      if (data.online) status.hearCount(data.online.count)
       choice = data.wake
     } else if (!Value.Check(unavailable, data)) return
     clearTimeout(timer)
@@ -138,7 +147,7 @@ function listenBiff(pi: Source, current: string, put: Put): () => void {
     }
     retry.reset()
     timer = setTimeout(refresh, 15000)
-    biffControls(section, choice)
+    biffControls(pi, section, choice)
     put(section, data)
   })
   return () => {

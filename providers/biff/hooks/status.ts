@@ -9,7 +9,7 @@ function clockTime(at: Date): string {
 /** What is known about Biff, and the section that says it. */
 export class BiffStatus {
   #box: Mailbox | undefined
-  #online: { count: number; at: string } | undefined
+  #online: { count: number; at: string | undefined } | undefined
   /** The setting from the session list or a press; the status file's goes stale. */
   #isTaking: boolean | undefined
   /** The latest list, until the mailbox says which session is this one. */
@@ -42,8 +42,8 @@ export class BiffStatus {
   }
 
   /** A local bridge can report the count without sharing anyone else's details. */
-  hearCount(count: number, at: Date): void {
-    this.#online = { count, at: clockTime(at) }
+  hearCount(count: number, at?: Date): void {
+    this.#online = { count, at: at ? clockTime(at) : undefined }
   }
 
   loseSessions(): void {
@@ -97,7 +97,9 @@ export class BiffStatus {
     const { count, at } = this.#online
     const text = `${count} session${count === 1 ? '' : 's'} online`
 
-    return [{ left: { text, tone: 'muted' }, right: { text: at, tone: 'muted' } }]
+    const row: PanelRow = { left: { text, tone: 'muted' } }
+    if (at !== undefined) row.right = { text: at, tone: 'muted' }
+    return [row]
   }
 
   #learnSetting(): void {

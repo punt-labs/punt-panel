@@ -5,6 +5,7 @@ import { HStack } from '@earendil-works/pi-tui'
 import type { PanelSection } from '../plugin/types'
 import type { Details } from './context'
 import type { Folds } from './folds'
+import type { HostTheme } from './view'
 
 import { canShowSidebar } from '../plugin/hooks/terminal'
 import { TAKEN_COLUMNS } from '../plugin/hooks/theme'
@@ -50,6 +51,7 @@ function isComponent(root: unknown): root is Component {
 /** A live panel. Keep the original viewport, including its scroll position. */
 export class Dock implements Widget {
   readonly #screen: Screen
+  readonly #theme: (() => HostTheme | undefined) | undefined
   readonly #sections: readonly PanelSection[]
   readonly #warn: () => void
   readonly #folds: Folds | undefined
@@ -69,12 +71,14 @@ export class Dock implements Widget {
     sections: readonly PanelSection[],
     warn: () => void,
     options: {
+      theme?: () => HostTheme | undefined
       read?: typeof mounted
       folds?: Folds
       metadata?: () => Details
       update?: (sections: readonly PanelSection[], width?: number) => void
     } = {},
   ) {
+    this.#theme = options.theme
     this.#folds = options.folds
     this.#update = options.update
     this.#metadata = options.metadata
@@ -92,14 +96,13 @@ export class Dock implements Widget {
       if (!screen.setLayoutRoot) throw new Error('No Pi viewport')
       const original = this.#read(screen)
       const pane: Component = {
-        invalidate: () => {
-          this.invalidate()
-        },
+        invalidate: this.invalidate.bind(this),
         render: (width: number): string[] =>
           sidebar(this.#sections, width, screen.terminal.rows, {
             metadata: this.#metadata?.(),
             folds: this.#folds,
             headings: this.#headings,
+            theme: this.#theme?.(),
           }),
         handleMouse: event => {
           const id = this.#headings.get(event.y)
@@ -179,7 +182,7 @@ export class Dock implements Widget {
     if (this.#mode !== this.#screen.mode) this.#switchMode()
     const wide = this.#wide(this.#screen.terminal.columns) && this.#ownsLayout()
     this.#update?.(this.#sections, wide ? undefined : width)
-    return wide ? [] : [bar(this.#sections, width)]
+    return wide ? [] : [bar(this.#sections, width, this.#theme?.())]
   }
 
   invalidate(): void {

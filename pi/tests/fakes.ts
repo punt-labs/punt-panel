@@ -11,6 +11,7 @@ import type { Widget } from '../dock'
 import type { Host } from '../index'
 
 // Pi's saved choices belong to the person, never to a test process.
+const escape = '\u{1B}'
 const environment = process.env
 const agent = mkdtempSync(join(tmpdir(), 'panel-agent-'))
 before(() => {
@@ -29,7 +30,7 @@ export const samples: PanelSection[] = [
     summary: { text: '2 scenes', tone: 'success' },
     rows: [
       { left: { text: 'Connected', bold: true }, dot: 'success' },
-      { left: { text: 'Wake off', tone: 'muted' }, right: { text: '/lux wake-on', tone: 'muted' } },
+      { left: { text: 'Wake off', tone: 'muted' }, right: { text: '/lux:wake', tone: 'muted' } },
       { left: { text: '2 scenes', tone: 'muted' } },
       { left: { text: 'Three in a Row' } },
       { left: { text: 'Build results' } },
@@ -73,11 +74,17 @@ export class Session implements Host {
     },
   }
   info: object = {}
+  theme = {
+    name: 'dark',
+    getFgAnsi: (role: string): string => (role === 'text' ? `${escape}[30m` : `${escape}[32m`),
+    getBgAnsi: (): string => `${escape}[47m`,
+  }
   widget: Widget | undefined
   on(name: string, callback: Parameters<Host['on']>[1]): void {
     this.callbacks.set(name, callback)
   }
   run(event = 'session_start', mode = 'tui'): void {
+    const currentTheme = (): Session['theme'] => this.theme
     this.callbacks.get(event)?.(
       {},
       {
@@ -85,6 +92,9 @@ export class Session implements Host {
         sessionManager: { getSessionId: () => 'local' },
         ...this.info,
         ui: {
+          get theme() {
+            return currentTheme()
+          },
           notify: (text: string): void => {
             this.notices.push(text)
           },
