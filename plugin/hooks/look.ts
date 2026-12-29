@@ -10,6 +10,15 @@ import { COLORS, HOVERED, OWN_COLORS } from './theme'
 export type Colors = Record<PanelTone, Color>
 
 /**
+ * What colors a text at rest. Main text is left to the terminal's own text color on
+ * every theme: Claude Code's theme can be dark while the terminal is light, and its
+ * white is lost there.
+ */
+export function atRest(color: Color): { color?: Color } {
+  return color === COLORS.normal || color === OWN_COLORS.normal ? {} : { color }
+}
+
+/**
  * What gives a pressable text one quiet background under the pointer. Claude Code
  * swaps its two colors there and no mod can stop it, so they are given swapped.
  */

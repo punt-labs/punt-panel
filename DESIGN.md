@@ -29,6 +29,8 @@ matches its wording, spacing and colors.
    theme source. Claude Code's dark theme gets these. Any other theme gets Claude
    Code's own colors: people pick the colorblind and ANSI themes for their
    colors, and `auto` and custom themes do not say whether they are light or dark.
+   On every theme main text is left to the terminal's own text color, because the
+   terminal can be light while Claude Code's theme is dark.
    In Claude Code the sidebar has no background, because Claude Code paints a gray
    frame around one that has. In Pi it is OpenCode's `#141414`.
    Under the pointer a pressable row gets the gray of a person's message.

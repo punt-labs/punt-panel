@@ -79,29 +79,43 @@ try {
     return new Set(swapped.match(/\[38;[\d;]+m/g))
   }
   await check('a row under the pointer gets one plain background', () => fills().size === 1)
-  // A color code that starts with 48 paints a background.
-  const heading = () => {
-    const line =
-      session
-        .painted()
-        .split('\n')
-        .find(text => text.includes('Context')) ?? ''
-    // Its color codes can come just before the dividing line.
+  const lineWith = (words: string) =>
+    session
+      .painted()
+      .split('\n')
+      .find(text => text.includes(words)) ?? ''
+  // Its color codes can come just before the dividing line.
+  const paintOf = (words: string) => {
+    const line = lineWith(words)
+
     return line.slice(line.lastIndexOf(' ', line.indexOf('│')) + 1)
   }
+  // A color code that starts with 48 paints a background.
   await check(
     'the sidebar has no gray frame',
-    () => heading() !== '' && !heading().includes('[48;'),
+    () => paintOf('Context') !== '' && !paintOf('Context').includes('[48;'),
   )
-  const dark = heading()
+  // A terminal can be light while Claude Code's theme is dark, where white is lost.
+  const isNameUncolored = () => {
+    const line = lineWith('Context')
+    const codes = line
+      .slice(0, line.indexOf('Context'))
+      .match(/\[(?:[\d;]*;)?(?:[39]\d|38;[\d;]+|0)?m/g)
+
+    return /\[(?:[\d;]*;)?(?:39|0)?m/.test(codes?.at(-1) ?? '')
+  }
+  await check("names are in the terminal's own text color", isNameUncolored)
+  const muted = () => paintOf('% used')
+  const dark = muted()
+  await session.command('/config theme=dark-daltonized')
+  await check('the colorblind dark theme recolors it', () => !['', dark].includes(muted()))
+  await check("names keep the terminal's color there", isNameUncolored)
   await session.command('/config theme=light')
-  await check('a light theme recolors it', () => heading() !== '' && heading() !== dark)
-  const light = heading()
+  await check('a light theme recolors it', () => !['', dark].includes(muted()))
+  const light = muted()
   await session.command('/config theme=dark-ansi')
-  await check(
-    'the ANSI dark theme has its own colors',
-    () => !['', dark, light].includes(heading()),
-  )
+  await check('the ANSI dark theme has its own colors', () => !['', dark, light].includes(muted()))
+  await check("names keep the terminal's color there too", isNameUncolored)
   session.stop()
 
   const right = { text: '2 unread' }
