@@ -4,8 +4,64 @@ import { test } from 'node:test'
 import { stripVTControlCharacters as plain } from 'node:util'
 
 import panel from '../index'
-import { sidebar } from '../view'
+import { bar as renderBar, sidebar } from '../view'
 import { Session } from './fakes'
+
+const escape = '\u{1B}'
+
+void test('the panel leaves a gutter after the footer and follows live theme changes', () => {
+  const host = new Session()
+  host.screen.chat.addChild({
+    render: width => ['model'.padStart(width)],
+    invalidate: () => undefined,
+  })
+  panel(host)
+  host.run()
+  host.publish()
+  const frame = (): string => host.screen.root.render(144).join('\n')
+  assert.ok(frame().includes('48;2;20;20;20m'))
+  const custom = { ...host.theme, sourcePath: '/themes/dark.json' }
+  host.theme = custom
+  assert.ok(frame().includes(`${escape}[47m`))
+  host.screen.terminal.columns = 120
+  assert.ok(host.widget)
+  assert.ok(host.widget.render(120).join('').includes(`${escape}[30m`))
+  host.screen.terminal.columns = 144
+  const { getFgAnsi, getBgAnsi } = host.theme
+  host.theme = { name: 'light', getFgAnsi, getBgAnsi }
+  const light = frame()
+  assert.ok(light.includes(`${escape}[47m`))
+  assert.ok(light.includes(`${escape}[30m`))
+  assert.ok(!light.includes('48;2;20;20;20m'))
+  const first = light.split('\n', 1)[0] ?? ''
+  assert.equal(visibleWidth(first), 144)
+  assert.equal(visibleWidth(first.split(`${escape}[47m`, 1)[0] ?? ''), 103)
+  assert.ok(plain(first).startsWith('model'.padStart(102)))
+  host.screen.terminal.columns = 120
+  assert.ok(host.widget.render(120).join('').includes(`${escape}[30m`))
+  host.theme = { ...host.theme, name: 'dark' }
+  assert.ok(!host.widget.render(120).join('').includes(`${escape}[30m`))
+  host.screen.terminal.columns = 144
+  assert.ok(frame().includes('48;2;20;20;20m'))
+  host.run('session_shutdown')
+})
+
+void test('a faint separator does not dim the next heading or a warning column', () => {
+  const esc = `${escape}[`
+  const theme = {
+    name: 'system',
+    getFgAnsi: (role: string): string => (role === 'muted' ? `${esc}2m` : `${esc}31m`),
+    getBgAnsi: (): string => `${esc}47m`,
+  }
+  const left = { text: 'state', tone: 'muted' as const }
+  const right = { text: 'offline', tone: 'warning' as const }
+  const first = { id: 'biff', title: 'Biff', summary: left, rows: [{ left, right }] }
+  const second = { ...first, id: 'lux', title: 'Lux' }
+  const strip = renderBar([first, second], 100, theme)
+  assert.ok(strip.includes(`${esc}2m · ${esc}22m${esc}31m${esc}1mLux`))
+  const rows = sidebar([first], 42, 5, { metadata: undefined, theme })
+  assert.ok(rows.join('').includes(`${esc}22m${esc}31m${right.text}`))
+})
 
 void test('a folded section without a tone keeps its summary', () => {
   const section = { id: 'demo', title: 'Demo', summary: { text: 'idle' }, rows: [] }

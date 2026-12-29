@@ -76,7 +76,7 @@ history.
 | Installed from the marketplace file | `make test-live` | Not verified: it is loaded with `-e` |
 | Sidebar and bar, switching as the terminal is resized | `make test-live` | `make test-pi-live` |
 | Show, hide and folds kept | `make test-live`, across restarts | `make test-pi-live`, across a reload |
-| Colors follow the theme | `make test-live`: dark, light and ANSI dark | Not supported: one set of colors |
+| Colors follow the theme | `make test-live`: dark, light and ANSI dark | `make test-pi`: live theme changes with a fake host |
 | Presses reach the tool | `make test`, with a fake panel or tool | Not supported |
 | Biff and Lux sections | `make test`, with fakes | `make test-pi`, with fakes |
 | Vox section | `make test`, with a fake `vox` | Not supported |

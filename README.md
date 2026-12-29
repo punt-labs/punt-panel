@@ -136,9 +136,14 @@ shows as unavailable, not as empty. There is no Vox section in Pi.
 - `/punt-panel show` and `/punt-panel hide` work as in Claude Code.
   `/punt-panel` alone says which one is saved.
 - Headings fold, and both choices are saved, as in Claude Code. Rows cannot be
-  pressed, no cost is shown, and the colors are always OpenCode's.
-- `/biff wake` and `/lux wake` control automatic turns. The panel never changes
-  them, connects a tool or reads mail.
+  pressed and no cost is shown.
+- The sidebar and bar follow Pi's theme. On the built-in dark theme they use
+  OpenCode's colors. A space separates the sidebar from the model name.
+- Biff's online count updates without showing a clock. If the roster check
+  fails, the count disappears until a successful refresh.
+- The panel shows `/biff:wake` and `/lux:wake` only when the installed Pi
+  extensions register them. Older extensions may show the wake setting without
+  a command hint. The panel never changes wake, connects a tool or reads mail.
 - The `% cached` line describes the latest assistant prompt.
 - MCP counts are registered tools, not a connection check. Use `/mcp` for that.
 - Regular mode, and a terminal too short for every section, get the bar. If Pi

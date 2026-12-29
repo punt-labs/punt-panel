@@ -3,6 +3,7 @@ import type { ExtensionAPI } from '@earendil-works/pi-coding-agent'
 import type { PanelSection } from '../plugin/types'
 import type { Tool } from './context'
 import type { Screen, Widget } from './dock'
+import type { HostTheme } from './view'
 
 import { COMMAND, requestIn, USAGE } from '../plugin/hooks/request'
 import { SIDEBAR_ABOVE } from '../plugin/hooks/theme'
@@ -18,6 +19,7 @@ type View = Parameters<typeof details>[0] & {
   mode: string
   sessionManager: { getSessionId(): string }
   ui: {
+    readonly theme?: HostTheme
     setWidget(key: string, factory: ((screen: Screen) => Widget) | undefined): void
     notify(text: string, level: 'warning' | 'info'): void
   }
@@ -132,7 +134,13 @@ function start(pi: Host, ctx: View, read: typeof mounted, place: Place): () => v
         ? undefined
         : screen => {
             place.screen = screen
-            return new Dock(screen, next, warn, { read, metadata, update, folds })
+            return new Dock(screen, next, warn, {
+              read,
+              metadata,
+              update,
+              folds,
+              theme: () => ctx.ui.theme,
+            })
           },
     )
   }

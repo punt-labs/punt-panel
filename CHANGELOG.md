@@ -12,6 +12,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Pi shows Biff unread counts and Lux scene and wake status from compatible
   extensions in the same session. The sidebar also shows the conversation name,
   context usage, registered MCP tool counts and working directory with branch.
+- The Pi sidebar and bar follow theme changes. A space separates the sidebar
+  from the model name in the footer. Biff's online count updates without a
+  clock in Pi. Claude Code still shows the time. Pi shows the native wake
+  commands `/biff:wake` and `/lux:wake` only when available.
 - Pi remembers `/punt-panel show` or `/punt-panel hide` and which headings you
   folded. `/punt-panel` alone reports the choice without changing it.
 - A sidebar, and a one-line bar for narrow or non-fullscreen terminals, shared

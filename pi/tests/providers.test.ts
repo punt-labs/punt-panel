@@ -76,8 +76,33 @@ void test('Biff footer follows actual visibility and returns on removal', () => 
   assert.deepEqual(changes, ['shown', 'hidden', 'shown', 'hidden'])
 })
 
-void test('installed tools without facts show unavailable, not invented counts', () => {
-  const host = new Session()
+void test('older extensions show wake state without advertising missing commands', t => {
+  const host = Object.assign(new Session(), {
+    getCommands: () => [
+      { name: 'biff:wake', source: 'prompt' },
+      { name: 'lux', source: 'extension' },
+    ],
+  })
+  t.after(() => {
+    host.run('session_shutdown')
+  })
+  panel(host)
+  host.run()
+  host.events.emit(lux, { ...live, wake: 'off', titles: [] })
+  host.events.emit(biff, { ...live, mailbox, wake: 'on' })
+  const screen = plain(host.screen.root.render(144).join('\n'))
+  assert.match(screen, /Wake off/u)
+  assert.match(screen, /Wake on/u)
+  assert.doesNotMatch(screen, /\/(?:biff|lux)[: ]wake/u)
+})
+
+void test('installed tools without facts show unavailable, not invented counts', t => {
+  const host = Object.assign(new Session(), {
+    getCommands: () => [{ name: 'lux:wake', source: 'extension' }],
+  })
+  t.after(() => {
+    host.run('session_shutdown')
+  })
   panel(
     Object.assign(host, { getAllTools: () => [{ name: 'biff_who' }, { name: 'lux_scene_ls' }] }),
   )
@@ -88,7 +113,7 @@ void test('installed tools without facts show unavailable, not invented counts',
   host.events.emit(lux, { ...live, wake: 'off', titles: ['Board', 'Results'] })
   host.events.emit(biff, { ...live, mailbox })
   assert.match(screen(), /alex:dev +3 unread/u)
-  assert.match(screen(), /Wake off +\/lux wake/u)
+  assert.match(screen(), /Wake off +\/lux:wake(?:\s|$)/u)
   assert.match(screen(), /2 scenes.*Board.*Results/su)
   const rows = screen().split('\n')
   const column = (label: string): number =>
@@ -102,7 +127,7 @@ void test('installed tools without facts show unavailable, not invented counts',
   host.events.emit(lux, { ...live, wake: 'on', titles: [] })
   assert.match(screen(), /No scenes/u)
   host.events.emit(biff, { ...live, mailbox: { ...mailbox, isTaking: false } })
-  assert.doesNotMatch(screen(), /mesg off|\/biff wake/u)
+  assert.doesNotMatch(screen(), /mesg off|\/biff:wake/u)
   host.events.emit(lux, { session: 'local', connected: false })
   host.events.emit(biff, { session: 'local', connected: false })
   assert.doesNotMatch(screen(), /Connected|alex|No scenes/u)
@@ -111,34 +136,43 @@ void test('installed tools without facts show unavailable, not invented counts',
   assert.equal(host.listeners.size, 0)
 })
 
-void test('Biff presence uses the original observation time and is removed when unknown', () => {
+void test('Biff updates the count without a clock and removes it when unknown', t => {
   const host = new Session()
+  t.after(() => {
+    host.run('session_shutdown')
+  })
   panel(host)
   host.run()
   const rows = (): string => plain(host.screen.root.render(144).join('\n'))
   const at = new Date(2026, 11, 27, 9, 7).getTime()
   host.events.emit(biff, { ...live, mailbox, wake: 'on', online: { count: 25, at } })
-  assert.match(rows(), /Wake on.*25 sessions online +09:07/su)
-  host.events.emit(biff, { ...live, mailbox, online: { count: 1, at } })
-  assert.match(rows(), /1 session online +09:07/u)
+  assert.match(rows(), /Wake on.*25 sessions online/su)
+  assert.doesNotMatch(rows(), /09:07/u)
+  host.events.emit(biff, { ...live, mailbox, online: { count: 1, at: at + 60_000 } })
+  assert.match(rows(), /1 session online/u)
+  assert.doesNotMatch(rows(), /25 sessions|09:08/u)
   host.events.emit(biff, { ...live, mailbox })
   assert.doesNotMatch(rows(), /online/u)
-  host.run('session_shutdown')
 })
 
-void test('Biff wake intent is independent of message notifications', () => {
-  const host = new Session()
+void test('Biff wake intent is independent of message notifications', t => {
+  const host = Object.assign(new Session(), {
+    getCommands: () => [{ name: 'biff:wake', source: 'extension' }],
+  })
+  t.after(() => {
+    host.run('session_shutdown')
+  })
   panel(host)
   host.run()
   const rows = (): string => plain(host.screen.root.render(144).join('\n'))
   host.events.emit(biff, { ...live, mailbox, wake: 'off' })
-  assert.match(rows(), /Wake off +\/biff wake/u)
+  assert.match(rows(), /Wake off +\/biff:wake(?:\s|$)/u)
   assert.doesNotMatch(rows(), /mesg on/u)
   host.screen.terminal.columns = 100
   assert.equal(plain(host.widget?.render(100).join('') ?? ''), ' Biff 3 unread')
   host.screen.terminal.columns = 144
   host.events.emit(biff, { ...live, mailbox: { ...mailbox, isTaking: false }, wake: 'on' })
-  assert.match(rows(), /Wake on +\/biff wake/u)
+  assert.match(rows(), /Wake on +\/biff:wake(?:\s|$)/u)
   assert.doesNotMatch(rows(), /mesg off/u)
   host.screen.terminal.columns = 100
   const bar = host.widget?.render(100).join('') ?? ''
