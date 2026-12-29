@@ -14,7 +14,8 @@ this guide, the guide is what to build.
    text, tones and actions. It never sends a color, a width or a position, and is
    never told which form is on screen.
 2. **A toggle can be clicked, and shows its command.** The left side says the
-   current state. The right side names the slash command for the same setting. A person learns the command by using the panel.
+   current state. The right side names the slash command for the same setting. A
+   person learns the command by using the panel.
 3. **Once is enough.** A click takes effect. Nothing asks "are you sure?" and
    nothing needs a second switch.
 4. **Words first, color second.** Every state is readable without color.
