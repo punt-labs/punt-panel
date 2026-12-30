@@ -25,9 +25,9 @@ holds at most 12 sections.
 
 ## In Claude Code
 
-List `punt-panel@punt-panel` under `dependencies` in the tool's `plugin.json`.
-The part after the `@` is the marketplace, which a mod in this repository can
-leave out. Then send a section whenever something changes, and answer its presses:
+List `punt-panel@punt-labs` under `dependencies` in the tool's `plugin.json`.
+The part after the `@` is the marketplace, which a mod in the same marketplace
+can leave out. Then send a section whenever something changes, and answer its presses:
 
 ```ts
 await $.panel.put({

@@ -4,6 +4,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- The README installs the panel and its sections from the Punt Labs
+  marketplace, `punt-labs/claude-plugins`.
+
 ## [0.1.0] - 2026-12-29
 
 ### Added
