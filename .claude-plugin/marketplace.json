@@ -24,6 +24,11 @@
       "name": "punt-panel-vox",
       "source": "./providers/vox",
       "description": "Vox's section of the sidebar"
+    },
+    {
+      "name": "punt-panel-quarry",
+      "source": "./providers/quarry",
+      "description": "Quarry's section of the sidebar"
     }
   ]
 }

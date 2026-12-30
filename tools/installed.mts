@@ -8,8 +8,8 @@ import { CLAUDE, PLUGINS, ROOT } from './project.mts'
  * Installs the mods as a person would, into an empty home folder, and uses the
  * panel in a real session: the bar, `/punt-panel` both ways, and a restart.
  */
-const BAR = /Biff unavailable · Lux unavailable · Vox unavailable/
-const SIDEBAR = /Context[\s\S]*▼ Biff[\s\S]*▼ Lux[\s\S]*▼ Vox/
+const BAR = /Biff unavailable · Lux unavailable · Vox unavailable · Quarry unavailable/
+const SIDEBAR = /Context[\s\S]*▼ Biff[\s\S]*▼ Lux[\s\S]*▼ Vox[\s\S]*▼ Quarry/
 
 const home = new DisposableHome()
 const session = new LiveSession(home)

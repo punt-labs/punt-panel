@@ -12,7 +12,7 @@ matches its wording, spacing and colors.
 3. **The API is four calls:** `$.panel.put`, `$.panel.unavailable`,
    `$.panel.remove` and `panel.press`. The panel words "unavailable" itself, so
    every tool says it alike.
-4. **Each tool's section is a separate mod.** The Biff, Lux and Vox ones live in this
+4. **Each tool's section is a separate mod.** The Biff, Lux, Vox and Quarry ones live in this
    repo until their own plugins take them over.
 5. **Claude Code and Pi share modules, not copies.** The shared ones, listed in
    `pi/shared.mts`, stay in `plugin/hooks/`, because Claude Code installs
@@ -76,6 +76,10 @@ matches its wording, spacing and colors.
    always shows, because music belongs to the whole computer.
 10. **The heading is read from the transcript.** Claude Code does not give a mod
     the session's title. A name set with `/rename` wins over the one Claude gives.
+11. **Quarry is read with its own command, once a minute.** One read is three
+    commands, and what Quarry holds changes slowly. It is asked about the folder
+    where the session started, and the collection is that of the nearest
+    registered folder at or above it, as in Quarry.
 
 ## Development
 
@@ -89,7 +93,7 @@ matches its wording, spacing and colors.
 4. **macOS is checked nightly and before a release,** not on pull requests: its
    runners cost ten times as much.
 5. **The mods keep one name everywhere,** without the `-dev` ending other Punt
-   Labs plugins use between releases. The Biff, Lux and Vox mods depend on
+   Labs plugins use between releases. The Biff, Lux, Vox and Quarry mods depend on
    `punt-panel` by name, and people install from main, so a renamed one would
    not be found. `punt repo audit` reports this.
 6. **There is no provenance level.** The mods are installed as source from Git;

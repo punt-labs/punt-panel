@@ -38,9 +38,9 @@ packages, and for GitHub actions with a known vulnerability, every night.
 
 Three kinds have no tests here:
 
-- **Subprocess:** the mods run `git`, `biff`, `lux` and `vox`, but `make test`
+- **Subprocess:** the mods run `git`, `biff`, `lux`, `vox` and `quarry`, but `make test`
   fakes them.
-- **Live:** no check calls a real Biff, Lux or Vox. Try a section against its real
+- **Live:** no check calls a real Biff, Lux, Vox or Quarry. Try a section against its real
   tool before merging a change to it.
 - **Agent:** no check sends a prompt, so what Claude does after a press on Biff's
   unread row is not tested.
@@ -80,6 +80,7 @@ history.
 | Presses reach the tool | `make test`, with a fake panel or tool | Not supported |
 | Biff and Lux sections | `make test`, with fakes | `make test-pi`, with fakes |
 | Vox section | `make test`, with a fake `vox` | Not supported |
+| Quarry section | `make test`, with a fake `quarry` | Not supported |
 | Bar when docking fails | Does not apply | `make test-pi-live` |
 
 They run on Linux for each pull request, and on Linux and macOS at night, with the

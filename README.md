@@ -6,9 +6,9 @@
 [![CI](https://img.shields.io/github/actions/workflow/status/punt-labs/punt-panel/test.yml?branch=main&label=CI)](https://github.com/punt-labs/punt-panel/actions/workflows/test.yml)
 
 punt-panel shows the state of your Punt Labs tools beside the conversation:
-unread Biff mail, Lux scenes, and Vox speech and music. In a wide fullscreen
-terminal it is a sidebar on the right. Anywhere else it is one line above the
-prompt. Its look follows [OpenCode](https://opencode.ai)'s sidebar.
+unread Biff mail, Lux scenes, Vox speech and music, and what Quarry has indexed.
+In a wide fullscreen terminal it is a sidebar on the right. Anywhere else it is
+one line above the prompt. Its look follows [OpenCode](https://opencode.ai)'s sidebar.
 
 **Platforms:** macOS, Linux
 
@@ -44,6 +44,12 @@ Vox:
 
 ```text
 /plugin install punt-panel-vox@punt-labs
+```
+
+Quarry, from the next release:
+
+```text
+/plugin install punt-panel-quarry@punt-labs
 ```
 
 Load them into the session you are in:
@@ -87,12 +93,17 @@ $1.03 spent
   Notify off
   Voice on                  /vox:mute
   Music off                /vox:music
+
+▼ Quarry
+• punt-labs             4 documents
+  2,847 transcripts
+  9 lessons
 ```
 
 The bar:
 
 ```text
-MCP 21 active · Biff 2 unread · wake · Lux 1 scene · Vox voice on
+MCP 21 active · Biff 2 unread · wake · Lux 1 scene · Vox voice on · Quarry 4 documents
 ```
 
 ## Commands
@@ -117,9 +128,10 @@ Claude Code places a sidebar nobody asked for only from 144 columns. Between
 | Biff | Unread mail, whether mail wakes the session, and who is online | Opens the inbox, or turns Wake on or off |
 | Lux | Whether the display answers, and this session's scenes | Nothing |
 | Vox | The voice, and the Notify, Voice and Music switches | Changes the switch |
+| Quarry | The folder's collection, and how much Quarry holds for it | Nothing |
 
-[Biff](providers/biff/README.md), [Lux](providers/lux/README.md) and
-[Vox](providers/vox/README.md) each have a page with the details.
+[Biff](providers/biff/README.md), [Lux](providers/lux/README.md),
+[Vox](providers/vox/README.md) and [Quarry](providers/quarry/README.md) each have a page with the details.
 
 ## Pi Preview
 
