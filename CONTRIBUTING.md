@@ -64,7 +64,7 @@ make help
 Start a Claude Code session with the mods from your checkout:
 
 ```bash
-claude --plugin-dir plugin --plugin-dir providers/biff --plugin-dir providers/lux --plugin-dir providers/vox
+claude --plugin-dir plugin --plugin-dir providers/biff --plugin-dir providers/lux --plugin-dir providers/vox --plugin-dir providers/quarry
 ```
 
 Or a Pi session:

@@ -19,6 +19,11 @@
     "branches": 0,
     "functions": 0
   },
+  "providers/quarry": {
+    "statements": 0,
+    "branches": 0,
+    "functions": 0
+  },
   "providers/vox": {
     "statements": 0,
     "branches": 0,

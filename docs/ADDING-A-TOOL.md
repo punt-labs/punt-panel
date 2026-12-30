@@ -54,7 +54,7 @@ on('panel.press', { section: 'biff' }, async ($, e) => {
 - **Send one section at a time.** Wait for a `put` before the next, or a slow one
   can replace a newer one.
 
-The Biff, Lux and Vox mods in `providers/` are working examples.
+The Biff, Lux, Vox and Quarry mods in `providers/` are working examples.
 
 ## In Pi
 

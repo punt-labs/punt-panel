@@ -4,6 +4,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- A Quarry section, `punt-panel-quarry`. It shows the collection for the folder
+  where the session started, and how many documents, transcripts and lessons
+  Quarry holds for it.
+
 ### Changed
 
 - The README installs the panel and its sections from the Punt Labs
