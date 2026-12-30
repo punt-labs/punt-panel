@@ -26,6 +26,13 @@ test('a folder goes with the nearest one above it that Quarry knows', () => {
   expect(linesAt('/home/me/application')).toEqual([['home', '1 document']])
 })
 
+test('a registration of the whole disk covers every folder', () => {
+  const registrations = '[{"collection":"disk","directory":"/"}]'
+  const library = parseLibrary('/srv/app', { ...answers({ disk: 2 }), registrations })
+  expect(library.collection).toBe('disk')
+  expect(library.documents).toBe(2)
+})
+
 test('a collection that is still empty says so with a zero', () => {
   expect(linesAt('/home/me', {})).toEqual([['home', '0 documents']])
 })
@@ -46,6 +53,8 @@ test('anything but Quarry’s answers is refused', () => {
     { ...good, status: 'null' },
     { ...good, status: '{}' },
     { ...good, registrations: '{}' },
+    { ...good, registrations: '[null]' },
+    { ...good, collections: '[7]' },
     { ...good, collections: '[{"collection":"app"}]' },
     { ...good, collections: '' },
   ]

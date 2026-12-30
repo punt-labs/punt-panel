@@ -35,9 +35,9 @@ function countIn(fields: Fields, key: string): number {
 
 function listIn(text: string): Fields[] {
   const raw: unknown = JSON.parse(text)
-  if (!Array.isArray(raw)) throw new TypeError('not a Quarry list')
+  if (!Array.isArray(raw) || !raw.every(isFields)) throw new TypeError('not a Quarry list')
 
-  return raw.filter(isFields)
+  return raw
 }
 
 function isOnIn(text: string): boolean {
@@ -51,7 +51,7 @@ function isOnIn(text: string): boolean {
 function covering(folder: string, registrations: readonly Fields[]): string {
   const above = registrations
     .map(one => ({ at: textIn(one, 'directory'), collection: textIn(one, 'collection') }))
-    .filter(({ at }) => folder === at || folder.startsWith(`${at}/`))
+    .filter(({ at }) => folder === at || folder.startsWith(at === '/' ? at : `${at}/`))
     .toSorted((a, b) => b.at.length - a.at.length)
 
   return above[0]?.collection ?? ''
