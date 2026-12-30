@@ -63,7 +63,7 @@ Real sections, on a dark and on a light terminal.
 | --- | --- |
 | Heading | The product's name, at most 16 columns, in bold. A press folds it |
 | First row | Who or what is connected, in bold, with a status dot |
-| Toggles | Next, one to a row. Wake is always the first toggle |
+| Toggles | Next, one to a row. Wake is always the first toggle. When being on is itself the connection, as for Quarry, that toggle is the first row |
 | Counts | Last, muted |
 | Names in a list | Nested under the row that counts them. Long names wrap; other rows are cut with `…` |
 | Length | At most 8 rows. After that the panel shows 7 and says how many more |

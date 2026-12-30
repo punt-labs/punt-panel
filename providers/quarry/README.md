@@ -1,12 +1,20 @@
 # punt-panel-quarry
 
-Quarry's section of punt-panel. It shows the collection that covers the folder
-where the session started, and how many documents, session transcripts and lessons
-Quarry holds for it. Transcripts and lessons are left out when there are none.
+Quarry's section of punt-panel. It has these rows:
 
-Where Quarry is off, the section says how to turn it on. If Quarry cannot be
-reached, the section says so and keeps trying, waiting at most 30 seconds between
-attempts.
+- **Quarry on or off**, for the folder where the session started. Press it to
+  change it for this checkout only. Turning Quarry off keeps what is indexed.
+- **The agent**, with how many memories its own collection holds. The name and the
+  collection come from Ethos, so without Ethos there is no such row.
+- **The repository**, with how many of its documents are indexed. It is the
+  collection of the nearest folder, at or above this one, that Quarry has
+  registered. Notes saved there are not counted.
+- **Indexed**: how long ago the repository's newest document was indexed. It is not
+  when Quarry last looked for changes.
 
-It needs the `quarry` command, version 4 or later. The counts are read once a
+Where Quarry is off, only the first row is shown. If Quarry cannot be reached, the
+section says so and keeps trying, waiting at most 30 seconds between attempts.
+
+It needs the `quarry` command, version 4 or later. A press, and anything Claude does
+with Quarry in the session, shows at once. Changes made elsewhere show within a
 minute.

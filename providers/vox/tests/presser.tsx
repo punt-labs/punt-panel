@@ -34,6 +34,8 @@ export const presser: Plugin = {
             ['vox', 'voice'],
             ['vox', 'music'],
             ['vox', 'other'],
+            ['quarry', 'power'],
+            ['quarry', 'other'],
           ].map(([section = '', action = '']) => (
             <Button
               key={`${section} ${action}`}

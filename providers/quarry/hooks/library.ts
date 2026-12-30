@@ -1,17 +1,18 @@
 import type { PanelRow, PanelSection } from 'punt-panel'
 
-/** What Quarry holds for the session's folder. */
+/** One Quarry collection: its name, and how much is in it. */
+export type Collection = { name: string; count: number }
+
+/** What Quarry holds for the session's repository and its agent. */
 export type Library = {
   isOn: boolean
-  /** The collection that covers the folder. Empty before the first sync. */
-  collection: string
-  documents: number
-  transcripts: number
-  lessons: number
+  /** The collection that covers the folder. None before the first sync. */
+  repo: Collection | undefined
+  /** When the repository's newest document was indexed, in milliseconds. */
+  indexedAt: number | undefined
+  /** The agent's own memory. None when the session has no Ethos identity. */
+  agent: Collection | undefined
 }
-
-/** What Quarry printed for each of the three questions. */
-export type Answers = { status: string; registrations: string; collections: string }
 
 type Fields = Readonly<Record<string, unknown>>
 
@@ -21,109 +22,151 @@ function isFields(value: unknown): value is Fields {
 
 function textIn(fields: Fields, key: string): string {
   const value = fields[key]
-  if (typeof value !== 'string') throw new TypeError(`Quarry did not give a ${key}`)
+  if (typeof value !== 'string') throw new TypeError(`No ${key} in the answer`)
 
   return value
 }
 
-function countIn(fields: Fields, key: string): number {
-  const value = fields[key]
-  if (typeof value !== 'number') throw new TypeError(`Quarry did not give a ${key}`)
-
-  return value
-}
-
-function listIn(text: string): Fields[] {
+function parse(text: string): Fields {
   const raw: unknown = JSON.parse(text)
-  if (!Array.isArray(raw) || !raw.every(isFields)) throw new TypeError('not a Quarry list')
+  if (!isFields(raw)) throw new TypeError('Not an answer')
 
   return raw
 }
 
-function isOnIn(text: string): boolean {
-  const raw: unknown = JSON.parse(text)
-  if (!isFields(raw)) throw new TypeError('not a Quarry status')
+function asList(raw: unknown): Fields[] {
+  if (!Array.isArray(raw) || !raw.every(isFields)) throw new TypeError('Not a list')
 
-  return textIn(raw, 'enablement').startsWith('Quarry on')
+  return raw
+}
+
+function listIn(text: string): Fields[] {
+  return asList(JSON.parse(text))
+}
+
+/** Reads `quarry status`: whether Quarry is on in the folder it was run in. */
+export function parseIsOn(text: string): boolean {
+  return textIn(parse(text), 'enablement').startsWith('Quarry on')
 }
 
 /** The collection of the nearest registered folder at or above this one, as in Quarry. */
-function covering(folder: string, registrations: readonly Fields[]): string {
-  const above = registrations
+export function covering(folder: string, registrations: string): string | undefined {
+  const above = listIn(registrations)
     .map(one => ({ at: textIn(one, 'directory'), collection: textIn(one, 'collection') }))
     .filter(({ at }) => folder === at || folder.startsWith(at === '/' ? at : `${at}/`))
     .toSorted((a, b) => b.at.length - a.at.length)
 
-  return above[0]?.collection ?? ''
+  return above[0]?.collection
 }
 
-/** Reads Quarry's answers about a folder, or throws when they are not that. */
-export function parseLibrary(folder: string, answers: Answers): Library {
-  const collection = covering(folder, listIn(answers.registrations))
-  const counts = new Map(
-    listIn(answers.collections).map(one => [
-      textIn(one, 'collection'),
-      countIn(one, 'document_count'),
-    ]),
+/**
+ * Reads `ethos session show`: who the session's own agent is. The person has no
+ * parent, the agent has the person, and a subagent has the agent.
+ */
+export function parseAgent(text: string): string {
+  const all = asList(parse(text)['participants'])
+  const person = all.find(one => one['parent'] === undefined)
+  const agent = person && all.find(one => one['parent'] === person['agent_id'])
+  if (!agent) throw new TypeError('No agent in the session')
+
+  return textIn(agent, 'persona')
+}
+
+/** Reads `ethos ext get`: the collection that holds an agent's memory. */
+export function parseCollection(text: string): string {
+  return textIn(parse(text), 'memory_collection')
+}
+
+/** Quarry prints `2026-12-27 06:27:23.833828+00:00`. */
+function timeIn(document: Fields): number {
+  const at = Date.parse(
+    textIn(document, 'ingestion_timestamp')
+      .replace(' ', 'T')
+      .replace(/(\.\d{3})\d+/, '$1'),
   )
-  const count = (name: string) => counts.get(name) ?? 0
+  if (Number.isNaN(at)) throw new TypeError('Not a time')
+
+  return at
+}
+
+/** Counts a repository's documents. Notes that were saved there have no path. */
+export function parseRepo(name: string, documents: string): Pick<Library, 'repo' | 'indexedAt'> {
+  const times = listIn(documents)
+    .filter(one => textIn(one, 'document_path') !== '')
+    .map(one => timeIn(one))
 
   return {
-    isOn: isOnIn(answers.status),
-    collection,
-    documents: count(collection),
-    transcripts: count(`${collection}-captures`),
-    lessons: count(`${collection}-lessons`),
+    repo: { name, count: times.length },
+    indexedAt: times.length > 0 ? Math.max(...times) : undefined,
   }
 }
 
-function counted(count: number, name: string): string {
-  return `${count.toLocaleString('en-US')} ${name}${count === 1 ? '' : 's'}`
+/** Counts what an agent has remembered. */
+export function parseMemory(name: string, documents: string): Collection {
+  return { name, count: listIn(documents).length }
 }
 
-function rowsOf(library: Library): PanelRow[] {
-  const { isOn, collection, documents, transcripts, lessons } = library
-  if (!isOn) {
-    return [
-      {
-        dot: 'muted',
-        left: { text: 'Off here' },
-        right: { text: '/quarry:quarry enable', tone: 'muted' },
-      },
-    ]
+function counted(count: number, one: string, many: string): string {
+  return `${count.toLocaleString('en-US')} ${count === 1 ? one : many}`
+}
+
+const documentsIn = ({ count }: Collection) => counted(count, 'document', 'documents')
+const memoriesIn = ({ count }: Collection) => counted(count, 'memory', 'memories')
+
+function age(ms: number): string {
+  const minutes = Math.floor(ms / 60_000)
+  if (minutes < 1) return 'just now'
+  if (minutes < 60) return `${minutes} min ago`
+  const hours = Math.floor(minutes / 60)
+  const text =
+    hours < 24 ? counted(hours, 'hour', 'hours') : counted(Math.floor(hours / 24), 'day', 'days')
+
+  return `${text} ago`
+}
+
+function countRow(name: string, right: string): PanelRow {
+  return { left: { text: name }, right: { text: right, tone: 'muted' } }
+}
+
+function switchRow(isOn: boolean): PanelRow {
+  return {
+    dot: isOn ? 'success' : 'muted',
+    left: isOn ? { text: 'Quarry on', bold: true } : { text: 'Quarry off', tone: 'muted' },
+    right: { text: `/quarry:quarry ${isOn ? 'disable' : 'enable'}`, tone: 'muted' },
+    action: 'power',
   }
-  if (!collection) return [{ dot: 'warning', left: { text: 'Nothing indexed yet' } }]
-  const kept = [
-    { count: transcripts, name: 'transcript' },
-    { count: lessons, name: 'lesson' },
-  ]
-
-  return [
-    {
-      dot: 'success',
-      left: { text: collection, bold: true },
-      right: { text: counted(documents, 'document'), tone: 'muted' },
-    },
-    ...kept
-      .filter(({ count }) => count > 0)
-      .map(({ count, name }): PanelRow => ({
-        left: { text: counted(count, name), tone: 'muted' },
-      })),
-  ]
 }
 
-function summaryOf({ isOn, collection, documents }: Library): string {
+function rowsOf({ isOn, agent, repo, indexedAt }: Library, now: number): PanelRow[] {
+  const rows = [switchRow(isOn)]
+  if (!isOn) return rows
+  if (agent) rows.push(countRow(agent.name, memoriesIn(agent)))
+  if (repo) rows.push(countRow(repo.name, documentsIn(repo)))
+  rows.push(
+    indexedAt === undefined
+      ? { left: { text: 'Nothing indexed yet', tone: 'muted' } }
+      : {
+          left: { text: 'Indexed', tone: 'muted' },
+          right: { text: age(now - indexedAt), tone: 'muted' },
+        },
+  )
+
+  return rows
+}
+
+function summaryOf({ isOn, agent, repo }: Library): string {
   if (!isOn) return 'off'
+  const parts = [agent && memoriesIn(agent), repo && documentsIn(repo)]
 
-  return collection ? counted(documents, 'document') : 'nothing indexed'
+  return parts.filter(part => part !== undefined).join(' · ') || 'on'
 }
 
 /** Quarry's rows, for a server that answered. */
-export function quarrySection(library: Library): PanelSection {
+export function quarrySection(library: Library, now: number): PanelSection {
   return {
     id: 'quarry',
     title: 'Quarry',
     summary: { text: summaryOf(library), tone: 'muted' },
-    rows: rowsOf(library),
+    rows: rowsOf(library, now),
   }
 }

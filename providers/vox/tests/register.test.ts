@@ -110,6 +110,26 @@ test('a press that Vox refuses is reported', { plugins: [presser] }, async ($, o
   await ui.unmount()
 })
 
+test('without an answer about the music, the rest stays', { plugins: [presser] }, async ($, on) => {
+  const clock = mock.clock(on)
+  const panel = new FakePanel(on)
+  const vox = new FakeVox(on)
+  vox.hasMusic = false
+  await $.session.start(START)
+  await clock.advance(1)
+  expect(panel.lines).toEqual(['adam', 'Notify off', 'Voice on', 'Music unavailable'])
+  const ui = await $.ui.mount(BAND)
+  await ui.press({ key: 'vox music' })
+  await ui.press({ key: 'vox voice' })
+  await clock.advance(1)
+  expect(vox.changes).toEqual(['speak n'])
+  expect(panel.lines).toEqual(['adam', 'Notify off', 'Voice off', 'Music unavailable'])
+  vox.hasMusic = true
+  await clock.advance(30_000)
+  expect(panel.lines).toContain('Music on')
+  await ui.unmount()
+})
+
 test('a slow answer from before a press is dropped', { plugins: [presser] }, async ($, on) => {
   const clock = mock.clock(on)
   const panel = new FakePanel(on)

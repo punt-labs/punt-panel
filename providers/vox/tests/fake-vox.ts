@@ -20,6 +20,8 @@ export class FakeVox {
   slowSettings: Promise<void> | undefined
   /** What it ends with. While undefined, it cannot be run. */
   exitCode: number | undefined = 0
+  /** While false, only the question about the music fails. */
+  hasMusic = true
   /** While set, the next settings are what they are now, but only once this is done. */
   slow: Promise<void> | undefined
 
@@ -39,7 +41,9 @@ export class FakeVox {
       await slow
       if (argv[1] === 'status') await this.slowSettings
 
-      return { value: { ...value, exitCode: this.exitCode } }
+      const isRefused = argv[1] === 'music' && argv[2] === 'status' && !this.hasMusic
+
+      return { value: { ...value, exitCode: isRefused ? 1 : this.exitCode } }
     })
   }
 

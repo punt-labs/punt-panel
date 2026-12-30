@@ -12,6 +12,7 @@ three switches. Press one to change it:
 The settings are those of the folder the session is in, as for Vox itself. In a
 folder where Vox is off, they are those of the folder where the session started.
 If Vox is off there too, the section says how to turn it on and keeps the music.
+If only the music cannot be read, its row says so and the others stay.
 If Vox cannot be reached, the section says so and keeps trying, waiting at most
 30 seconds between attempts.
 

@@ -6,14 +6,19 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
-- A Quarry section, `punt-panel-quarry`. It shows the collection for the folder
-  where the session started, and how many documents, transcripts and lessons
-  Quarry holds for it.
+- A Quarry section, `punt-panel-quarry`. It has a switch that turns Quarry on or
+  off for the checkout, how many memories the agent has, how many of the
+  repository's documents are indexed, and how long ago the newest one was.
 
 ### Changed
 
 - The README installs the panel and its sections from the Punt Labs
   marketplace, `punt-labs/claude-plugins`.
+
+### Fixed
+
+- The Vox section keeps its voice, Notify and Voice rows when only the music
+  cannot be read. It said that all of Vox was unavailable.
 
 ## [0.1.0] - 2026-12-29
 

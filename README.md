@@ -95,15 +95,16 @@ $1.03 spent
   Music off                /vox:music
 
 ▼ Quarry
-• punt-labs             4 documents
-  2,847 transcripts
-  9 lessons
+• Quarry on   /quarry:quarry disable
+  claude                  3 memories
+  punt-labs              3 documents
+  Indexed                 3 days ago
 ```
 
 The bar:
 
 ```text
-MCP 21 active · Biff 2 unread · wake · Lux 1 scene · Vox voice on · Quarry 4 documents
+MCP 21 active · Biff 2 unread · wake · Lux 1 scene · Vox voice on · Quarry 3 memories · 3 documents
 ```
 
 ## Commands
@@ -128,7 +129,7 @@ Claude Code places a sidebar nobody asked for only from 144 columns. Between
 | Biff | Unread mail, whether mail wakes the session, and who is online | Opens the inbox, or turns Wake on or off |
 | Lux | Whether the display answers, and this session's scenes | Nothing |
 | Vox | The voice, and the Notify, Voice and Music switches | Changes the switch |
-| Quarry | The folder's collection, and how much Quarry holds for it | Nothing |
+| Quarry | Whether Quarry is on, the agent's memories, and the repository's indexed documents | Turns Quarry on or off |
 
 [Biff](providers/biff/README.md), [Lux](providers/lux/README.md),
 [Vox](providers/vox/README.md) and [Quarry](providers/quarry/README.md) each have a page with the details.
