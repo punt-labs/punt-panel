@@ -49,6 +49,16 @@ dot: error, then warning, then normal, then success and muted.
   21 sessions online            20:56
 ```
 
+![Biff, Lux and Vox in the sidebar on a dark terminal](assets/panel-dark.png)
+
+![The same three sections on a light terminal](assets/panel-light.png)
+
+Real sections, on a dark and on a light terminal.
+
+- **Copy:** headings, names and switches have the strongest color. Counts and
+  commands are muted. Wake stands out while it is on. Commands line up on the right.
+- **Change:** `Notify` can be clicked but shows no command. Lux has no Wake row.
+
 | Part | Rule |
 | --- | --- |
 | Heading | The product's name, at most 16 columns, in bold. A press folds it |
