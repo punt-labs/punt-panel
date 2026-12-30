@@ -14,16 +14,16 @@ prompt. Its look follows [OpenCode](https://opencode.ai)'s sidebar.
 
 ## Quick Start
 
-You need Claude Code 2.1.358 or later. Add the marketplace:
+You need Claude Code 2.1.358 or later. Add the Punt Labs marketplace:
 
 ```text
-/plugin marketplace add punt-labs/punt-panel
+/plugin marketplace add punt-labs/claude-plugins
 ```
 
 Install the panel:
 
 ```text
-/plugin install punt-panel@punt-panel
+/plugin install punt-panel@punt-labs
 ```
 
 Then install a section for each tool you use.
@@ -31,19 +31,19 @@ Then install a section for each tool you use.
 Biff:
 
 ```text
-/plugin install punt-panel-biff@punt-panel
+/plugin install punt-panel-biff@punt-labs
 ```
 
 Lux:
 
 ```text
-/plugin install punt-panel-lux@punt-panel
+/plugin install punt-panel-lux@punt-labs
 ```
 
 Vox:
 
 ```text
-/plugin install punt-panel-vox@punt-panel
+/plugin install punt-panel-vox@punt-labs
 ```
 
 Load them into the session you are in:
