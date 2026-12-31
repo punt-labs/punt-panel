@@ -50,6 +50,8 @@ export class FakeQuarry {
   registrations = REGISTRATIONS
   /** What `quarry` ends with. */
   exitCode = 0
+  /** How it takes a change. Quarry can turn off and still end with an error. */
+  onChange: 'obey' | 'refuse' | 'change and fail' = 'obey'
   reads = 0
   readonly changes: string[] = []
   readonly folders = new Set<unknown>()
@@ -77,7 +79,10 @@ export class FakeQuarry {
       }
       const { value } = printed(await this.#run(argv.slice(1).join(' ')))
 
-      return { value: { ...value, exitCode: this.exitCode } }
+      const isChange = argv[1] !== '--json'
+      const isFailed = isChange && this.onChange !== 'obey'
+
+      return { value: { ...value, exitCode: isFailed ? 1 : this.exitCode } }
     })
   }
 
@@ -95,7 +100,7 @@ export class FakeQuarry {
       return status(wasOn)
     }
     this.changes.push(command)
-    if (this.exitCode === 0) this.isOn = command === 'enable'
+    if (this.onChange !== 'refuse') this.isOn = command === 'enable'
 
     return ''
   }

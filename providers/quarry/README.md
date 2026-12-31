@@ -15,6 +15,7 @@ Quarry's section of punt-panel. It has these rows:
 Where Quarry is off, only the first row is shown. If Quarry cannot be reached, the
 section says so and keeps trying, waiting at most 30 seconds between attempts.
 
-It needs the `quarry` command, version 4 or later. A press, and anything Claude does
+It needs a `quarry` command newer than version 4.0.0, which does not report whether
+it is on: with that one the section stays unavailable. A press, and anything Claude does
 with Quarry in the session, shows at once. Changes made elsewhere show within a
 minute.

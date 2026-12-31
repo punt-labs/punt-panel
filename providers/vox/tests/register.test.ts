@@ -101,12 +101,23 @@ test('a press that Vox refuses is reported', { plugins: [presser] }, async ($, o
     vox.exitCode = exitCode
     await ui.press({ key: 'vox voice' })
     await clock.advance(1)
+    // Vox is asked at once, so its trouble shows without waiting for a poll.
+    expect(panel.shown).toBe('unavailable')
+    vox.exitCode = 0
+    await clock.advance(31_000)
     expect(panel.lines).toContain('Voice on')
   }
+  vox.exitCode = 1
+  await ui.press({ key: 'vox music' })
   await ui.press({ key: 'vox other' })
   await clock.advance(1)
   const refusal = 'Vox did not make the change. Try again.'
-  expect(toasts).toEqual([refusal, refusal, 'other not handled'])
+  expect(toasts).toEqual([
+    refusal,
+    refusal,
+    'Vox did not make the change. Run /vox:music play to see why.',
+    'other not handled',
+  ])
   await ui.unmount()
 })
 

@@ -125,6 +125,7 @@ async function change(
   $: EngineInterface,
   args: string[],
   known: Partial<VoxStatus>,
+  advice = 'Try again.',
 ): Promise<void> {
   try {
     await vox($, folder, args)
@@ -135,7 +136,9 @@ async function change(
     asked = folder
     await show($)
   } catch {
-    $.ui.toast('Vox did not make the change. Try again.')
+    $.ui.toast(`Vox did not make the change. ${advice}`)
+    // Its trouble, if any, shows without waiting for the next poll.
+    void refresh($)
   }
 }
 
@@ -156,7 +159,8 @@ async function changeMusic($: EngineInterface, now: VoxStatus): Promise<void> {
   if (now.music === 'unavailable') return
   const verbs = { on: 'pause', paused: 'resume', off: 'play' }
   const music = now.music === 'on' ? 'paused' : 'on'
-  await change($, ['music', verbs[now.music]], { music, fault: '' })
+  const advice = 'Run /vox:music play to see why.'
+  await change($, ['music', verbs[now.music]], { music, fault: '' }, advice)
 }
 
 /** Where Claude Code enters the mod. */

@@ -1,6 +1,6 @@
 import type { EngineInterface, Register } from 'claude-code'
 
-import type { Collection, Library } from './library'
+import type { Library } from './library'
 
 import { Backoff } from './backoff'
 import {
@@ -14,7 +14,7 @@ import {
 } from './library'
 import { isQuarryCall } from './quarry-call'
 
-/** Each question starts up to seven programs, and what Quarry holds changes slowly. */
+/** Each question starts up to six programs, and what Quarry holds changes slowly. */
 const POLL_MS = 60_000
 
 const backoff = new Backoff()
@@ -75,10 +75,16 @@ async function findAgent(
 }
 
 /** Without Ethos the session has no named agent, and Quarry no memory for it. */
-async function askAgent($: EngineInterface, cwd: string): Promise<Collection | undefined> {
+async function askAgent($: EngineInterface, cwd: string): Promise<Library['agent']> {
   const agent = await findAgent($, cwd).catch(() => undefined)
 
-  return agent && parseMemory(agent.name, await documentsIn($, cwd, agent.collection))
+  return (
+    agent &&
+    documentsIn($, cwd, agent.collection)
+      .then(text => parseMemory(agent.name, text))
+      // The rest is shown even when only the memory cannot be read.
+      .catch(() => ({ name: agent.name, count: undefined }))
+  )
 }
 
 async function askRepo(
@@ -104,25 +110,37 @@ async function ask($: EngineInterface): Promise<Library> {
   return { isOn: parseIsOn(status), agent, ...repo }
 }
 
-/** Asks Quarry once and shows the answer. Resolves to whether there was one. */
-async function refresh($: EngineInterface): Promise<boolean> {
+/**
+ * Asks Quarry, shows the answer, and asks again later: soon after a failure, and
+ * slower while it goes on. A newer question or a press takes over from this one.
+ * Resolves to what is shown, if there was an answer.
+ */
+async function refresh($: EngineInterface): Promise<Library | undefined> {
   turns += 1
   const mine = turns
   const answer = await ask($).catch(() => undefined)
-  // During a change, the answer may be from before it.
-  if (mine === turns && !isChanging) library = answer
+  if (mine !== turns) return undefined
+  library = answer
+  if (answer) backoff.reset()
+  $.clock.after(answer ? POLL_MS : backoff.next(), () => {
+    if (mine === turns) void refresh($)
+  })
   await show($)
 
-  return answer !== undefined
+  return answer
 }
 
-/** Asks Quarry for as long as the session lasts, slowing while it fails. */
-async function poll($: EngineInterface): Promise<void> {
-  const isAnswered = await refresh($)
-  if (isAnswered) backoff.reset()
-  $.clock.after(isAnswered ? POLL_MS : backoff.next(), () => {
-    void poll($)
-  })
+/** Resolves to whether Quarry reported success. Turning off keeps what is indexed. */
+async function setPower($: EngineInterface, isOn: boolean): Promise<boolean> {
+  try {
+    const cwd = await $.session.root()
+    if (isOn) await run($, cwd, 'quarry', 'enable')
+    else await run($, cwd, 'quarry', 'disable', '--keep-data')
+
+    return true
+  } catch {
+    return false
+  }
 }
 
 /** Turns Quarry on or off for this folder. The row changes at once, and back on a refusal. */
@@ -132,21 +150,19 @@ async function changePower($: EngineInterface, now: Library): Promise<void> {
   // An answer from before the press is dropped.
   turns += 1
   await show($)
-  try {
-    await run($, await $.session.root(), 'quarry', now.isOn ? 'disable' : 'enable')
-  } catch {
-    library = now
-    await show($)
-    $.ui.toast('Quarry did not make the change. Try again.')
-  }
+  const isDone = await setPower($, !now.isOn)
   isChanging = false
-  void refresh($)
+  // Quarry may have changed and still reported an error, so its own answer decides.
+  const answer = await refresh($)
+  if (isDone || answer?.isOn !== now.isOn) return
+  const [state, command] = now.isOn ? ['on', 'disable'] : ['off', 'enable']
+  $.ui.toast(`Quarry is still ${state}. Run /quarry:quarry ${command} to see why.`)
 }
 
 /** Where Claude Code enters the mod. */
 export const register: Register = on => {
   on('session.start', ($, e, next) => {
-    void poll($)
+    void refresh($)
 
     return next(e)
   })

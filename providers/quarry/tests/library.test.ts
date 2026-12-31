@@ -48,6 +48,9 @@ test('what is not there is left out', () => {
   ])
   expect(summaryOf(bare)).toBe('on')
   expect(summaryOf({ ...bare, agent: { name: 'claude', count: 1 } })).toBe('1 memory')
+  const unread = { ...FULL, agent: { name: 'claude', count: undefined } }
+  expect(linesOf(unread)[1]).toEqual(['claude', 'Unavailable'])
+  expect(summaryOf(unread)).toBe('1,204 documents')
   expect(summaryOf({ ...bare, repo: { name: 'app', count: 1 } })).toBe('1 document')
 })
 

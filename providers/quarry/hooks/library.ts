@@ -11,7 +11,7 @@ export type Library = {
   /** When the repository's newest document was indexed, in milliseconds. */
   indexedAt: number | undefined
   /** The agent's own memory. None when the session has no Ethos identity. */
-  agent: Collection | undefined
+  agent: { name: string; count: number | undefined } | undefined
 }
 
 type Fields = Readonly<Record<string, unknown>>
@@ -111,7 +111,7 @@ function counted(count: number, one: string, many: string): string {
 }
 
 const documentsIn = ({ count }: Collection) => counted(count, 'document', 'documents')
-const memoriesIn = ({ count }: Collection) => counted(count, 'memory', 'memories')
+const memoriesIn = (count: number) => counted(count, 'memory', 'memories')
 
 function age(ms: number): string {
   const minutes = Math.floor(ms / 60_000)
@@ -128,6 +128,12 @@ function countRow(name: string, right: string): PanelRow {
   return { left: { text: name }, right: { text: right, tone: 'muted' } }
 }
 
+function agentRow({ name, count }: NonNullable<Library['agent']>): PanelRow {
+  return count === undefined
+    ? { left: { text: name }, right: { text: 'Unavailable', tone: 'warning' } }
+    : countRow(name, memoriesIn(count))
+}
+
 function switchRow(isOn: boolean): PanelRow {
   return {
     dot: isOn ? 'success' : 'muted',
@@ -140,7 +146,7 @@ function switchRow(isOn: boolean): PanelRow {
 function rowsOf({ isOn, agent, repo, indexedAt }: Library, now: number): PanelRow[] {
   const rows = [switchRow(isOn)]
   if (!isOn) return rows
-  if (agent) rows.push(countRow(agent.name, memoriesIn(agent)))
+  if (agent) rows.push(agentRow(agent))
   if (repo) rows.push(countRow(repo.name, documentsIn(repo)))
   rows.push(
     indexedAt === undefined
@@ -156,7 +162,10 @@ function rowsOf({ isOn, agent, repo, indexedAt }: Library, now: number): PanelRo
 
 function summaryOf({ isOn, agent, repo }: Library): string {
   if (!isOn) return 'off'
-  const parts = [agent && memoriesIn(agent), repo && documentsIn(repo)]
+  const parts = [
+    agent?.count === undefined ? undefined : memoriesIn(agent.count),
+    repo && documentsIn(repo),
+  ]
 
   return parts.filter(part => part !== undefined).join(' · ') || 'on'
 }
