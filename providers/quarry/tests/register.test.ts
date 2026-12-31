@@ -127,11 +127,16 @@ test('a refused change is undone and reported', { plugins: [presser] }, async ($
   await ui.press({ key: 'quarry power' })
   await clock.advance(1)
   expect(panel.lines).toEqual(['Quarry off'])
+  quarry.exitCode = 1
+  await ui.press({ key: 'quarry power' })
+  await clock.advance(1)
+  expect(panel.shown).toBe('unavailable')
   await ui.press({ key: 'quarry other' })
   await clock.advance(1)
   expect(toasts).toEqual([
     'Quarry is still on. Run /quarry:quarry disable to see why.',
     'Quarry is still off. Run /quarry:quarry enable to see why.',
+    'Quarry reported an error. Run /quarry:quarry enable to see why.',
     'other not handled',
   ])
   await ui.unmount()

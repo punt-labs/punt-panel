@@ -154,9 +154,10 @@ async function changePower($: EngineInterface, now: Library): Promise<void> {
   isChanging = false
   // Quarry may have changed and still reported an error, so its own answer decides.
   const answer = await refresh($)
-  if (isDone || answer?.isOn !== now.isOn) return
+  if (isDone || answer?.isOn === !now.isOn) return
   const [state, command] = now.isOn ? ['on', 'disable'] : ['off', 'enable']
-  $.ui.toast(`Quarry is still ${state}. Run /quarry:quarry ${command} to see why.`)
+  const what = answer ? `is still ${state}` : 'reported an error'
+  $.ui.toast(`Quarry ${what}. Run /quarry:quarry ${command} to see why.`)
 }
 
 /** Where Claude Code enters the mod. */
