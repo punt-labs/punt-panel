@@ -115,7 +115,7 @@ test('a press that Vox refuses is reported', { plugins: [presser] }, async ($, o
   expect(toasts).toEqual([
     refusal,
     refusal,
-    'Vox did not make the change. Run /vox:music play to see why.',
+    'Vox did not make the change. Run /vox:music pause to see why.',
     'other not handled',
   ])
   await ui.unmount()

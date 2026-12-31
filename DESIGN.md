@@ -77,11 +77,10 @@ matches its wording, spacing and colors.
 10. **The heading is read from the transcript.** Claude Code does not give a mod
     the session's title. A name set with `/rename` wins over the one Claude gives.
 11. **Quarry is read with its own command, once a minute.** One read is up to
-    six commands, and what Quarry holds changes slowly. A press, and Claude's own use of
-    Quarry, are followed at once. After a refusal
-    Quarry's own answer decides what is shown, because it can turn off and still end
-    with an error. It is asked about the folder
-    where the session started, and the collection is that of the nearest
+    six commands, and what Quarry holds changes slowly. A press, and Claude's own
+    use of Quarry, are followed at once. After a refusal Quarry's own answer decides
+    what is shown, because it can turn off and still end with an error. It is asked
+    about the folder where the session started, and the collection is that of the nearest
     registered folder at or above it, as in Quarry. Ethos names the agent and the
     collection of its memories, by the session's id: what a mod runs does not get the
     environment that `ethos whoami` needs.

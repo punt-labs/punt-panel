@@ -159,8 +159,8 @@ async function changeMusic($: EngineInterface, now: VoxStatus): Promise<void> {
   if (now.music === 'unavailable') return
   const verbs = { on: 'pause', paused: 'resume', off: 'play' }
   const music = now.music === 'on' ? 'paused' : 'on'
-  const advice = 'Run /vox:music play to see why.'
-  await change($, ['music', verbs[now.music]], { music, fault: '' }, advice)
+  const verb = verbs[now.music]
+  await change($, ['music', verb], { music, fault: '' }, `Run /vox:music ${verb} to see why.`)
 }
 
 /** Where Claude Code enters the mod. */
