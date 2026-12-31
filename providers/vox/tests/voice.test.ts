@@ -1,11 +1,11 @@
 import { expect, test } from 'claude-code/testing'
 
-import { parseStatus, voxSection } from '../hooks/voice'
+import { parseMusic, parseStatus, voxSection } from '../hooks/voice'
 import { NOTHING, PLAYING, music, settings } from './answer'
 
 /** Each row as `left | right`, and the summary last. */
 function words(settingsText: string, musicText = music()): string[] {
-  const { rows, summary } = voxSection(parseStatus(settingsText, musicText))
+  const { rows, summary } = voxSection(parseStatus(settingsText, parseMusic(musicText)))
 
   return [
     ...rows.map(row => (row.right ? `${row.left.text} | ${row.right.text}` : row.left.text)),
@@ -67,9 +67,9 @@ test('Vox turned off in the folder says how to turn it on', () => {
 })
 
 test('without its service, or with another answer, there is no status', () => {
-  expect(() => parseStatus(settings({ daemon: 'not running' }), music())).toThrow()
+  expect(() => parseStatus(settings({ daemon: 'not running' }), parseMusic(music()))).toThrow()
   for (const text of ['1', '[]', '{}', 'no']) {
-    expect(() => parseStatus(text, music())).toThrow()
-    expect(() => parseStatus(settings(), text)).toThrow()
+    expect(() => parseStatus(text, parseMusic(music()))).toThrow()
+    expect(() => parseMusic(text)).toThrow()
   }
 })

@@ -4,7 +4,7 @@ import type { VoxStatus } from './voice'
 
 import { Backoff } from './backoff'
 import { isVoxCall } from './tool-call'
-import { parseMusic, parseStatus, voxSection } from './voice'
+import { NO_MUSIC, parseMusic, parseStatus, voxSection } from './voice'
 
 /**
  * Each question starts two programs, so it is not asked often. This is for what
@@ -69,7 +69,11 @@ async function ask(
     const playing = vox($, cwd, ['music', 'status', '--json'])
     // A failure is met below, where both are awaited.
     playing.then(onMusic).catch(() => undefined)
-    const [settings, music] = await Promise.all([vox($, cwd, ['status', '--json']), playing])
+    const [settings, music] = await Promise.all([
+      vox($, cwd, ['status', '--json']),
+      // The settings are shown even when only the music cannot be read.
+      playing.then(parseMusic).catch(() => NO_MUSIC),
+    ])
     const here = parseStatus(settings, music)
     const root = await $.session.root()
 
@@ -121,6 +125,7 @@ async function change(
   $: EngineInterface,
   args: string[],
   known: Partial<VoxStatus>,
+  advice = 'Try again.',
 ): Promise<void> {
   try {
     await vox($, folder, args)
@@ -131,7 +136,9 @@ async function change(
     asked = folder
     await show($)
   } catch {
-    $.ui.toast('Vox did not make the change. Try again.')
+    $.ui.toast(`Vox did not make the change. ${advice}`)
+    // Its trouble, if any, shows without waiting for the next poll.
+    void refresh($)
   }
 }
 
@@ -149,9 +156,11 @@ async function changeVoice($: EngineInterface, now: VoxStatus): Promise<void> {
 
 /** Pausing keeps the place in the album. With none loaded, Vox plays the last one. */
 async function changeMusic($: EngineInterface, now: VoxStatus): Promise<void> {
+  if (now.music === 'unavailable') return
   const verbs = { on: 'pause', paused: 'resume', off: 'play' }
   const music = now.music === 'on' ? 'paused' : 'on'
-  await change($, ['music', verbs[now.music]], { music, fault: '' })
+  const verb = verbs[now.music]
+  await change($, ['music', verb], { music, fault: '' }, `Run /vox:music ${verb} to see why.`)
 }
 
 /** Where Claude Code enters the mod. */
