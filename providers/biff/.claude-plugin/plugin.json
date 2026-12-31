@@ -1,6 +1,6 @@
 {
   "name": "punt-panel-biff",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Shows this session's Biff mail and presence in punt-panel",
   "author": { "name": "Punt Labs", "email": "hello@punt-labs.com" },
   "license": "MIT",
