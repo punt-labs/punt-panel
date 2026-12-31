@@ -1,6 +1,6 @@
 {
   "name": "@punt-labs/punt-panel",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "One sidebar for Punt Labs tools in Claude Code and Pi",
   "pi": {

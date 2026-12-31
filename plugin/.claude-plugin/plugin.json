@@ -1,6 +1,6 @@
 {
   "name": "punt-panel",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "One sidebar for every Punt Labs tool in Claude Code, with a one-line bar when there is no room for it",
   "author": { "name": "Punt Labs", "email": "hello@punt-labs.com" },
   "license": "MIT",
