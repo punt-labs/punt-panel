@@ -22,7 +22,18 @@
       "Bash(tail:*)",
       "Bash(test:*)",
       "Bash(npx:*)",
-      "Bash(npm:*)"
+      "Bash(npm:*)",
+      "Bash(z-spec:*)",
+      "mcp__plugin_z-spec_zspec__*",
+      "Skill(z-spec:*)",
+      "mcp__plugin_beadle_email__*",
+      "mcp__beadle-email__*",
+      "Bash(beadle-email:*)",
+      "Skill(beadle)",
+      "Skill(contacts)",
+      "Skill(inbox)",
+      "Skill(mail)",
+      "Skill(send)"
     ],
     "deny": [
       "Bash(rm -rf /:*)",
@@ -114,7 +125,14 @@
       "Edit(**/.claude/settings.json)",
       "Edit(**/.claude/settings.local.json)",
       "Edit(**/.envrc*)",
-      "Read(**/.envrc*)"
+      "Read(**/.envrc*)",
+      "Bash(z-spec enable:*)",
+      "Bash(z-spec disable:*)",
+      "Bash(z-spec mcp:*)",
+      "mcp__plugin_z-spec_zspec__enablement",
+      "Skill(z-spec:enable)",
+      "Skill(z-spec:disable)",
+      "Skill(z-spec:setup)"
     ]
   }
 }

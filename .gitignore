@@ -183,3 +183,4 @@ timeline.xctimeline
 
 # MCP servers a person adds for themselves
 .mcp.json
+.*.punt-import.lock
