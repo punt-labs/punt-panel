@@ -27,7 +27,6 @@
       "mcp__plugin_z-spec_zspec__*",
       "Skill(z-spec:*)",
       "mcp__plugin_beadle_email__*",
-      "mcp__beadle-email__*",
       "Bash(beadle-email:*)",
       "Skill(beadle)",
       "Skill(contacts)",
@@ -132,7 +131,15 @@
       "mcp__plugin_z-spec_zspec__enablement",
       "Skill(z-spec:enable)",
       "Skill(z-spec:disable)",
-      "Skill(z-spec:setup)"
+      "Skill(z-spec:setup)",
+      "Bash(beadle-email install:*)",
+      "Bash(beadle-email uninstall:*)",
+      "Bash(beadle-email identity set:*)",
+      "Bash(beadle-email contact add:*)",
+      "Bash(beadle-email contact remove:*)",
+      "mcp__plugin_beadle_email__switch_identity",
+      "mcp__plugin_beadle_email__add_contact",
+      "mcp__plugin_beadle_email__remove_contact"
     ]
   }
 }
