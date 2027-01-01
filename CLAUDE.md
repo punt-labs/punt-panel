@@ -48,3 +48,5 @@ A change updates the documents it makes wrong, in the same pull request.
 
 @.punt-labs/biff/CLAUDE.md
 @.punt-labs/punt/CLAUDE.md
+@.punt-labs/z-spec/CLAUDE.md
+@.punt-labs/beadle/CLAUDE.md
