@@ -32,6 +32,7 @@
     "mesg",
     "minimatch",
     "nixpkgs",
+    "nkeys",
     "nonrecursive",
     "pkgs",
     "pname",
